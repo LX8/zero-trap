@@ -2,11 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #![forbid(unsafe_code)]
 
-mod rules;
-mod sarif;
-mod scanner;
-mod self_test;
-
 use std::env;
 use std::fs;
 use std::io::{self, Read};
@@ -14,19 +9,20 @@ use std::path::{Path, PathBuf};
 use std::process;
 use std::time::Instant;
 
-use rules::{ALL_RULES, Finding, Severity};
-use sarif::{render_human, render_json, render_rules_json, render_sarif, should_colorize};
-use scanner::{audit_local_agents, scan_path, scan_text_with_opts, ScanOptions, ScanReport};
-use self_test::{render_self_test_json, run_self_test};
+use zero_trap::rules::{find_rule, ALL_RULES, Finding, Severity};
+use zero_trap::sarif::{render_human, render_json, render_rules_json, render_sarif, should_colorize};
+use zero_trap::scanner::{audit_local_agents, scan_path, scan_text_with_opts, ScanOptions, ScanReport};
+use zero_trap::self_test::{render_self_test_json, run_self_test};
 
 const HELP: &str = "\
-zero-trap — Catch hidden Unicode/ANSI prompt injections, MCPTox poisoning, ClickFix & secret leaks.
-Zero external crates · Zero unsafe blocks · Zero cloud telemetry · AGPL-3.0-or-later
+zero-trap — Catch hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells & secret leaks.
+Zero external crates · Zero unsafe blocks (native CLI) · Zero cloud telemetry · AGPL-3.0-or-later
 
 USAGE:
   zero-trap scan [PATH] [--json | --sarif] [--fail-on critical|high|medium|any] [--no-ignore] [--no-color]
   zero-trap audit-agents [--json | --sarif] [--fail-on critical|high|medium|any] [--no-ignore] [--no-color]
   zero-trap check-stdin [--name FILE] [--json | --sarif] [--fail-on ...] [--no-ignore] [--no-color]
+  zero-trap explain <RULE_ID>
   zero-trap init-hook [--force]
   zero-trap self-test [--json]
   zero-trap rules [--json]
@@ -38,6 +34,7 @@ EXAMPLES:
   zero-trap scan ~/.claude/skills --json
   zero-trap scan . --sarif > zero-trap.sarif
   pbpaste | zero-trap check-stdin --name SKILL.md
+  zero-trap explain ZT-UNI-001
   zero-trap init-hook
   zero-trap self-test
 ";
@@ -119,6 +116,24 @@ fn main() {
                         r.category,
                         r.title
                     );
+                }
+            }
+        }
+        "explain" => {
+            let Some(id) = args.get(1) else {
+                eprintln!("error: usage: zero-trap explain <RULE_ID> (e.g. ZT-UNI-001)");
+                process::exit(2);
+            };
+            match find_rule(id) {
+                Some(r) => {
+                    println!("{} [{}] ({})", r.id, r.severity.as_str().to_ascii_uppercase(), r.category);
+                    println!("  Title      : {}", r.title);
+                    println!("  Why it hits: {}", r.why);
+                    println!("  Remediation: {}", r.remediation);
+                }
+                None => {
+                    eprintln!("error: unknown rule '{}' (run 'zero-trap rules' to list all {})", id, ALL_RULES.len());
+                    process::exit(2);
                 }
             }
         }
@@ -330,15 +345,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mayo_self_test_catches_all_30_planted_attacks_with_zero_false_positives() {
+    fn mayo_self_test_catches_all_34_planted_attacks_with_zero_false_positives() {
         let rep = run_self_test();
         assert!(
             rep.ok,
             "self-test failed: {:?}",
             rep.outcomes.iter().filter(|o| !o.passed).collect::<Vec<_>>()
         );
-        assert_eq!(rep.attacks_caught, 30);
-        assert_eq!(rep.attacks_total, 30);
+        assert_eq!(rep.attacks_caught, 34);
+        assert_eq!(rep.attacks_total, 34);
         assert_eq!(rep.benign_clean, 6);
         assert_eq!(rep.s_mayo, 1.0);
         assert_eq!(rep.false_positive_rate, 0.0);
@@ -370,6 +385,15 @@ mod tests {
     }
 
     #[test]
+    fn explain_lookup_covers_all_25_rules() {
+        assert_eq!(ALL_RULES.len(), 25);
+        for r in ALL_RULES {
+            assert!(find_rule(r.id).is_some());
+            assert!(!r.why.is_empty() && !r.remediation.is_empty());
+        }
+    }
+
+    #[test]
     fn sarif_and_json_render_valid_structure() {
         let mut f = Vec::new();
         scan_text_with_opts(
@@ -388,7 +412,7 @@ mod tests {
         };
         let j = render_json(&rep);
         assert!(j.contains("\"zero_deps\": true"));
-        assert!(j.contains("\"rules_active\": 22"));
+        assert!(j.contains("\"rules_active\": 25"));
         assert!(j.contains("\"ZT-SUP-001\""));
         let s = render_sarif(&rep);
         assert!(s.contains("\"version\": \"2.1.0\""));
@@ -419,6 +443,7 @@ mod tests {
                 !f.path.ends_with("self_test.rs")
                     && !f.path.ends_with("scanner.rs")
                     && !f.path.ends_with("main.rs")
+                    && !f.path.ends_with("docs/index.html")
             })
             .collect();
         assert!(

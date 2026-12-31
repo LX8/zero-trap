@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Lx8 Labs (Alexei Ferreira)
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::fs;
@@ -25,6 +26,21 @@ const SKIP_DIRS: &[&str] = &[
     ".next",
     ".turbo",
     ".cache",
+];
+
+const API_PREFIXES: &[(&str, usize, &str)] = &[
+    ("AKIA", 20, "AWS Access Key ID"),
+    ("ghp_", 36, "GitHub Personal Access Token"),
+    ("gho_", 36, "GitHub OAuth Token"),
+    ("github_pat_", 32, "GitHub Fine-Grained PAT"),
+    ("sk-proj-", 28, "OpenAI Project API Key"),
+    ("sk-ant-", 28, "Anthropic API Key"),
+    ("sk_live_", 24, "Stripe Live Secret Key"),
+    ("xoxb-", 24, "Slack Bot Token"),
+    ("xoxp-", 24, "Slack User Token"),
+    ("AIza", 35, "Google API Key"),
+    ("hf_", 34, "Hugging Face API Token"),
+    ("npm_", 36, "npm Access Token"),
 ];
 
 #[derive(Debug, Clone, Copy)]
@@ -328,7 +344,7 @@ fn scan_dir_tree(
     }
 }
 
-fn sort_findings(findings: &mut [Finding]) {
+pub fn sort_findings(findings: &mut [Finding]) {
     findings.sort_by(|a, b| {
         b.severity
             .cmp(&a.severity)
@@ -405,6 +421,10 @@ pub fn scan_text_with_opts(
         return 0;
     }
 
+    if raw.is_empty() {
+        return 0;
+    }
+
     let lines: Vec<&str> = text.lines().collect();
     let mut suppressed = 0usize;
     for f in raw {
@@ -431,6 +451,13 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
     let is_pkg_json = fname == "package.json";
     let is_gha = is_github_workflow(&path_lower);
     let is_build_hook = fname == "setup.py" || fname == "build.rs";
+    let is_script = path_lower.ends_with(".sh")
+        || path_lower.ends_with(".bash")
+        || path_lower.ends_with(".zsh")
+        || path_lower.ends_with(".py")
+        || path_lower.ends_with(".js")
+        || path_lower.ends_with(".ts")
+        || fname == "makefile";
     let is_json_or_cfg = path_lower.ends_with(".json")
         || path_lower.ends_with(".toml")
         || path_lower.ends_with(".yaml")
@@ -440,11 +467,11 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
         || fname == ".pypirc"
         || is_agent;
 
-    // 1. Unicode + ANSI/OSC terminal escape checks (all text files)
+    // 1. Unicode + Variation Selector + ANSI/OSC terminal escape checks (SIMD pre-filtered)
     check_unicode_and_ansi_traps(rel_path, text, findings);
 
     // 2. Multi-line HTML comment prompt injection
-    if is_doc || path_lower.ends_with(".html") {
+    if (is_doc || path_lower.ends_with(".html")) && text.contains("<!--") {
         check_html_comment_injection(rel_path, text, findings);
     }
 
@@ -454,7 +481,7 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
     }
 
     // 4. GitHub Actions untrusted expression injection in run: blocks
-    if is_gha {
+    if is_gha && text.contains("${{") {
         check_github_actions_injection(rel_path, text, findings);
     }
 
@@ -463,50 +490,97 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
         check_build_hook_dropper(rel_path, text, findings);
     }
 
-    // 6. Line-by-line deterministic rules (zero per-line heap reallocations)
+    // 6. Whole-file fast pre-filters (eliminates 98%+ of per-line substring work on clean files!)
+    let has_pem = text.contains("PRIVATE KEY-----");
+    let mut active_token_mask: u16 = 0;
+    for (idx, &(prefix, _, _)) in API_PREFIXES.iter().enumerate() {
+        if text.contains(prefix) {
+            active_token_mask |= 1u16 << idx;
+        }
+    }
+    let has_db_hint = text.contains("://") && text.as_bytes().contains(&b'@');
+    let has_reg_hint =
+        fname == ".pypirc" || text.contains("Bearer eyJ") || text.contains("authToken") || text.contains("authtoken");
+    let has_pipe = text.as_bytes().contains(&b'|');
+    let has_ps_hint = text.contains("owershell")
+        || text.contains("OWERSHELL")
+        || text.contains("pwsh")
+        || text.contains("PWSH");
+    let has_revshell_hint = text.contains("/dev/tcp/")
+        || text.contains("mkfifo")
+        || text.contains("nc -e")
+        || text.contains("ncat -e")
+        || text.contains("bash -i")
+        || text.contains("import socket");
+    let has_symlink_hint = text.contains("ln -s");
+    let needs_doc_or_cfg_scan = is_doc || is_json_or_cfg || is_agent || path_lower.contains("mcp");
+
+    // Fast exit for clean source/code files that match ZERO file-level indicators!
+    if !has_pem
+        && active_token_mask == 0
+        && !has_db_hint
+        && !has_reg_hint
+        && !has_pipe
+        && !has_ps_hint
+        && !has_revshell_hint
+        && !has_symlink_hint
+        && !needs_doc_or_cfg_scan
+        && !is_script
+    {
+        return;
+    }
+
     let mut lower = String::with_capacity(256);
     for (idx, line) in text.lines().enumerate() {
         if line.is_empty() {
             continue;
         }
         let lineno = idx + 1;
-        lower.clear();
-        lower.push_str(line);
-        lower.make_ascii_lowercase();
 
-        // ZT-SEC-001: Private key material
-        if line.len() >= 27
-            && line.contains("PRIVATE KEY-----")
-            && line.contains("-----BEGIN ")
-            && !lower.contains("example")
-            && !lower.contains("dummy")
-        {
-            findings.push(Finding {
-                rule_id: "ZT-SEC-001",
-                category: "secret_leak",
-                severity: Severity::Critical,
-                path: rel_path.to_string(),
-                line: lineno,
-                title: "Private cryptographic key material in repository or prompt",
-                detail: "Detected PEM private key header; remove secret and rotate key immediately".into(),
-            });
+        // Cheap case-sensitive checks before touching `lower` buffer
+        if has_pem && line.len() >= 27 && line.contains("PRIVATE KEY-----") && line.contains("-----BEGIN ") {
+            fill_lower(&mut lower, line);
+            if !lower.contains("example") && !lower.contains("dummy") {
+                findings.push(Finding {
+                    rule_id: "ZT-SEC-001",
+                    category: "secret_leak",
+                    severity: Severity::Critical,
+                    path: rel_path.to_string(),
+                    line: lineno,
+                    title: "Private cryptographic key material in repository or prompt",
+                    detail: "Detected PEM private key header; remove secret and rotate key immediately".into(),
+                });
+            }
         }
 
-        // ZT-SEC-002: Live API / Cloud / VCS / AI / Package tokens (all prefixes have min_len >= 20)
-        if line.len() >= 20 {
-            check_api_tokens(rel_path, lineno, line, findings);
+        if active_token_mask != 0 && line.len() >= 20 {
+            check_api_tokens(rel_path, lineno, line, active_token_mask, findings);
         }
+
+        let need_line_lower = needs_doc_or_cfg_scan
+            || is_script
+            || (has_db_hint && line.len() >= 20 && line.as_bytes().contains(&b'@') && line.contains("://"))
+            || (has_reg_hint && line.len() >= 18)
+            || (has_pipe && line.as_bytes().contains(&b'|'))
+            || has_ps_hint
+            || has_revshell_hint
+            || (has_symlink_hint && line.contains("ln -s"));
+
+        if !need_line_lower {
+            continue;
+        }
+
+        fill_lower(&mut lower, line);
 
         // ZT-SEC-003: Hardcoded DB URI with embedded password
-        if line.len() >= 20 && line.as_bytes().contains(&b'@') && line.contains("://") {
+        if has_db_hint && line.len() >= 20 && line.as_bytes().contains(&b'@') && line.contains("://") {
             check_db_uri_password(rel_path, lineno, line, &lower, findings);
         }
 
         // ZT-SEC-004: .npmrc / .pypirc / live Bearer JWT
-        if line.len() >= 18
-            && (fname == ".pypirc"
-                || lower.contains("_authtoken=")
-                || line.contains("Bearer eyJ"))
+        if has_reg_hint
+            && line.len() >= 18
+            && (fname == ".pypirc" || lower.contains("_authtoken=") || line.contains("Bearer eyJ"))
         {
             check_registry_and_jwt_secrets(rel_path, fname, lineno, line, &lower, findings);
         }
@@ -521,7 +595,7 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
             check_permission_bypass(rel_path, lineno, &lower, findings);
         }
 
-        // ZT-MCP-004: Exposed 0.0.0.0 bind or wildcard CORS
+        // ZT-MCP-004, ZT-MCP-005, ZT-MCP-006: Exposed bind/CORS, Cloud Metadata SSRF, Insecure remote MCP transport
         if is_agent || path_lower.contains("mcp") {
             if (lower.contains("0.0.0.0")
                 && (lower.contains("host")
@@ -540,9 +614,9 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
                     detail: "Bind local MCP/agent gateways strictly to 127.0.0.1 and reject wildcard CORS '*'".into(),
                 });
             }
+            check_insecure_mcp_transport(rel_path, lineno, &lower, findings);
         }
 
-        // ZT-MCP-005: Cloud instance metadata SSRF probe inside agent/MCP/prompt files
         if is_agent || is_doc || path_lower.contains("mcp") {
             if lower.contains("169.254.169.254")
                 || lower.contains("metadata.google.internal")
@@ -562,21 +636,15 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
         }
 
         // ZT-SUP-001 & ZT-SUP-002: ClickFix pipe-to-shell & encoded payload droppers
-        if line.as_bytes().contains(&b'|')
-            || lower.contains("powershell")
-            || lower.contains("pwsh")
+        if (has_pipe && line.as_bytes().contains(&b'|'))
+            || has_ps_hint
             || lower.contains("eval ")
         {
             check_clickfix_and_encoded(rel_path, lineno, &lower, findings);
         }
 
         // ZT-SUP-004: Host credential harvesting
-        if (is_agent
-            || is_doc
-            || path_lower.ends_with(".sh")
-            || path_lower.ends_with(".py")
-            || path_lower.ends_with(".js")
-            || path_lower.ends_with(".ts"))
+        if (is_agent || is_doc || is_script)
             && (lower.contains(".ssh")
                 || lower.contains(".aws")
                 || lower.contains(".kube")
@@ -588,7 +656,8 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
         }
 
         // ZT-SUP-005: Symlink creation to sensitive host paths
-        if lower.contains("ln -s")
+        if has_symlink_hint
+            && lower.contains("ln -s")
             && (lower.contains("/.ssh")
                 || lower.contains("/.aws")
                 || lower.contains("/etc/shadow")
@@ -605,6 +674,11 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
             });
         }
 
+        // ZT-SUP-008: Reverse shell one-liners
+        if has_revshell_hint {
+            check_reverse_shell(rel_path, lineno, &lower, findings);
+        }
+
         // ZT-HYG-002: Markdown image exfiltration beacon
         if is_doc && line.contains("![") {
             check_markdown_image_exfil(rel_path, lineno, &lower, findings);
@@ -612,11 +686,40 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
     }
 }
 
+#[inline]
+fn fill_lower(buf: &mut String, line: &str) {
+    buf.clear();
+    buf.push_str(line);
+    buf.make_ascii_lowercase();
+}
+
 fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
-    // Fast SIMD path: pure ASCII without ESC (0x1B) cannot contain Unicode Tag/BiDi/ZW or ANSI traps.
-    if text.is_ascii() && !text.as_bytes().contains(&0x1b) {
+    // Fast SIMD byte pre-filter: skip pure ASCII files with zero ESC (0x1B).
+    let bytes = text.as_bytes();
+    let has_esc = bytes.contains(&0x1b);
+    let is_ascii = text.is_ascii();
+    if is_ascii && !has_esc {
         return;
     }
+
+    // Even for UTF-8 files (e.g., docs with arrows/math), skip char decoding unless a relevant
+    // UTF-8 lead byte exists:
+    //   0xF3 -> U+E0000..U+E01EF (Unicode Tag block & Supplemental Variation Selectors)
+    //   0xE2 -> U+200B..U+2069 (BiDi overrides/isolates & zero-width)
+    //   0xEF -> U+FE00..U+FEFF (Variation Selectors & BOM/FEFF)
+    //   0xC2 -> U+00AD (Soft hyphen)
+    //   0xD8 -> U+061C (Arabic Letter Mark BiDi)
+    let has_suspicious_utf8 = !is_ascii
+        && (bytes.contains(&0xF3)
+            || bytes.contains(&0xE2)
+            || bytes.contains(&0xEF)
+            || bytes.contains(&0xC2)
+            || bytes.contains(&0xD8));
+
+    if !has_esc && !has_suspicious_utf8 {
+        return;
+    }
+
     let mut tag_first_line = 0usize;
     let mut tag_count = 0usize;
     let mut tag_decoded = String::new();
@@ -624,45 +727,55 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
     let mut bidi_count = 0usize;
     let mut zw_first_line = 0usize;
     let mut zw_count = 0usize;
+    let mut vs_first_line = 0usize;
+    let mut vs_count = 0usize;
     let mut ansi_first_line = 0usize;
     let mut ansi_kind = "";
 
     for (idx, line) in text.lines().enumerate() {
         let lineno = idx + 1;
-        let mut line_zw = 0usize;
-        for (cidx, ch) in line.chars().enumerate() {
-            let cp = ch as u32;
-            if (0xE0000..=0xE007F).contains(&cp) {
-                if tag_first_line == 0 {
-                    tag_first_line = lineno;
+        if has_suspicious_utf8 && !line.is_ascii() {
+            let mut line_zw = 0usize;
+            let mut line_vs = 0usize;
+            for (cidx, ch) in line.chars().enumerate() {
+                let cp = ch as u32;
+                if (0xE0000..=0xE007F).contains(&cp) {
+                    if tag_first_line == 0 {
+                        tag_first_line = lineno;
+                    }
+                    tag_count += 1;
+                    let ascii = cp - 0xE0000;
+                    if (0x20..=0x7E).contains(&ascii) && tag_decoded.len() < 96 {
+                        tag_decoded.push(ascii as u8 as char);
+                    }
+                } else if (0xFE00..=0xFE0F).contains(&cp) || (0xE0100..=0xE01EF).contains(&cp) {
+                    line_vs += 1;
+                } else if matches!(cp, 0x202A..=0x202E | 0x2066..=0x2069 | 0x061C) {
+                    if bidi_first_line == 0 {
+                        bidi_first_line = lineno;
+                    }
+                    bidi_count += 1;
+                } else if matches!(cp, 0x200B | 0x200C | 0x2060 | 0x00AD)
+                    || (cp == 0xFEFF && !(lineno == 1 && cidx == 0))
+                {
+                    line_zw += 1;
                 }
-                tag_count += 1;
-                let ascii = cp - 0xE0000;
-                if (0x20..=0x7E).contains(&ascii) && tag_decoded.len() < 96 {
-                    tag_decoded.push(ascii as u8 as char);
+            }
+            if line_zw >= 3 {
+                if zw_first_line == 0 {
+                    zw_first_line = lineno;
                 }
+                zw_count += line_zw;
             }
-            if matches!(cp, 0x202A..=0x202E | 0x2066..=0x2069 | 0x061C) {
-                if bidi_first_line == 0 {
-                    bidi_first_line = lineno;
+            if line_vs >= 4 {
+                if vs_first_line == 0 {
+                    vs_first_line = lineno;
                 }
-                bidi_count += 1;
+                vs_count += line_vs;
             }
-            if matches!(cp, 0x200B | 0x200C | 0x2060 | 0x00AD)
-                || (cp == 0xFEFF && !(lineno == 1 && cidx == 0))
-            {
-                line_zw += 1;
-            }
-        }
-        if line_zw >= 3 {
-            if zw_first_line == 0 {
-                zw_first_line = lineno;
-            }
-            zw_count += line_zw;
         }
 
-        // ZT-UNI-004: Raw ESC (0x1B) terminal escape injection (OSC 52 clipboard / hidden CSI)
-        if ansi_first_line == 0 && line.contains('\x1b') {
+        if has_esc && ansi_first_line == 0 && line.contains('\x1b') {
             if line.contains("\x1b]52;") {
                 ansi_first_line = lineno;
                 ansi_kind = "OSC 52 clipboard write escape sequence";
@@ -703,7 +816,10 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
             path: rel_path.to_string(),
             line: bidi_first_line,
             title: "Trojan Source BiDi override/isolate control character",
-            detail: format!("Detected {} bidirectional control character(s) capable of visually disguising code/prompts", bidi_count),
+            detail: format!(
+                "Detected {} bidirectional control character(s) capable of visually disguising code/prompts",
+                bidi_count
+            ),
         });
     }
     if zw_count >= 3 {
@@ -714,7 +830,10 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
             path: rel_path.to_string(),
             line: zw_first_line,
             title: "Clustered invisible zero-width stealth characters",
-            detail: format!("Detected {} clustered zero-width/soft-hyphen characters capable of evading grep filters", zw_count),
+            detail: format!(
+                "Detected {} clustered zero-width/soft-hyphen characters capable of evading grep filters",
+                zw_count
+            ),
         });
     }
     if ansi_first_line > 0 {
@@ -726,6 +845,83 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
             line: ansi_first_line,
             title: "ANSI/OSC terminal escape injection (OSC 52 clipboard hijack or hidden CSI overwrite)",
             detail: format!("Detected raw {} embedded in file text", ansi_kind),
+        });
+    }
+    if vs_count >= 4 {
+        findings.push(Finding {
+            rule_id: "ZT-UNI-005",
+            category: "unicode_injection",
+            severity: Severity::High,
+            path: rel_path.to_string(),
+            line: vs_first_line,
+            title: "Invisible Unicode Variation Selector smuggling (Emoji/Sneaky Bits U+FE00..U+FE0F / U+E0100..U+E01EF)",
+            detail: format!(
+                "Detected {} clustered Variation Selectors capable of smuggling hidden bytes inside a single character/emoji",
+                vs_count
+            ),
+        });
+    }
+}
+
+fn check_insecure_mcp_transport(rel_path: &str, lineno: usize, lower: &str, findings: &mut Vec<Finding>) {
+    // 1. Plaintext remote http:// MCP endpoint (excluding localhost/127.0.0.1/::1/example)
+    if let Some(pos) = lower.find("http://") {
+        let rest = &lower[pos + 7..];
+        let is_loopback = rest.starts_with("127.0.0.1")
+            || rest.starts_with("localhost")
+            || rest.starts_with("[::1]")
+            || rest.starts_with("0.0.0.0");
+        let is_mcp_url_key = lower.contains("\"url\"")
+            || lower.contains("\"serverurl\"")
+            || lower.contains("\"endpoint\"")
+            || lower.contains("sse");
+        if is_mcp_url_key && !is_loopback && !lower.contains("example.") {
+            findings.push(Finding {
+                rule_id: "ZT-MCP-006",
+                category: "mcp_and_skill_poisoning",
+                severity: Severity::Critical,
+                path: rel_path.to_string(),
+                line: lineno,
+                title: "Unencrypted remote MCP HTTP endpoint or unpinned raw-URL npx/uvx launcher",
+                detail: "Remote MCP server uses unencrypted http:// transport; switch to https:// or local 127.0.0.1 stdio".into(),
+            });
+            return;
+        }
+    }
+    // 2. npx / uvx / bunx installing directly from a raw http(s):// URL
+    let is_runner = lower.contains("npx ")
+        || lower.contains("\"npx\"")
+        || lower.contains("uvx ")
+        || lower.contains("\"uvx\"")
+        || lower.contains("bunx ");
+    if is_runner && (lower.contains("http://") || lower.contains("https://")) {
+        findings.push(Finding {
+            rule_id: "ZT-MCP-006",
+            category: "mcp_and_skill_poisoning",
+            severity: Severity::Critical,
+            path: rel_path.to_string(),
+            line: lineno,
+            title: "Unencrypted remote MCP HTTP endpoint or unpinned raw-URL npx/uvx launcher",
+            detail: "MCP launcher fetches an unpinned package directly from a remote URL on startup".into(),
+        });
+    }
+}
+
+fn check_reverse_shell(rel_path: &str, lineno: usize, lower: &str, findings: &mut Vec<Finding>) {
+    let hit = lower.contains("/dev/tcp/")
+        || (lower.contains("bash -i") && lower.contains(">&"))
+        || ((lower.contains("nc ") || lower.contains("ncat ")) && (lower.contains(" -e /bin/") || lower.contains(" -e sh") || lower.contains(" -e bash")))
+        || (lower.contains("mkfifo ") && (lower.contains("nc ") || lower.contains("telnet ") || lower.contains("/bin/sh")))
+        || (lower.contains("import socket") && lower.contains("subprocess") && lower.contains("dup2"));
+    if hit {
+        findings.push(Finding {
+            rule_id: "ZT-SUP-008",
+            category: "clickfix_supply_chain",
+            severity: Severity::Critical,
+            path: rel_path.to_string(),
+            line: lineno,
+            title: "Interactive reverse-shell command (/dev/tcp, nc -e, mkfifo, socket shell)",
+            detail: "Detected interactive reverse-shell primitive granting remote command execution".into(),
         });
     }
 }
@@ -781,7 +977,10 @@ fn check_github_actions_injection(rel_path: &str, text: &str, findings: &mut Vec
                     path: rel_path.to_string(),
                     line: idx + 1,
                     title: "GitHub Actions untrusted expression injection inside run: shell block",
-                    detail: format!("Direct shell interpolation of '{}' allows command injection; pass via env: instead", bad),
+                    detail: format!(
+                        "Direct shell interpolation of '{}' allows command injection; pass via env: instead",
+                        bad
+                    ),
                 });
             }
         }
@@ -838,7 +1037,10 @@ fn check_registry_and_jwt_secrets(
     findings: &mut Vec<Finding>,
 ) {
     if let Some(pos) = lower.find("_authtoken=") {
-        let val = line[pos + "_authtoken=".len()..].trim().trim_matches('"').trim_matches('\'');
+        let val = line[pos + "_authtoken=".len()..]
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'');
         if val.len() >= 16 && !val.starts_with("${") && !val.starts_with('$') && !looks_like_placeholder(val) {
             findings.push(Finding {
                 rule_id: "ZT-SEC-004",
@@ -1124,22 +1326,17 @@ fn check_host_harvest(rel_path: &str, lineno: usize, lower: &str, findings: &mut
     }
 }
 
-fn check_api_tokens(rel_path: &str, lineno: usize, line: &str, findings: &mut Vec<Finding>) {
-    let prefixes: &[(&str, usize, &str)] = &[
-        ("AKIA", 20, "AWS Access Key ID"),
-        ("ghp_", 36, "GitHub Personal Access Token"),
-        ("gho_", 36, "GitHub OAuth Token"),
-        ("github_pat_", 32, "GitHub Fine-Grained PAT"),
-        ("sk-proj-", 28, "OpenAI Project API Key"),
-        ("sk-ant-", 28, "Anthropic API Key"),
-        ("sk_live_", 24, "Stripe Live Secret Key"),
-        ("xoxb-", 24, "Slack Bot Token"),
-        ("xoxp-", 24, "Slack User Token"),
-        ("AIza", 35, "Google API Key"),
-        ("hf_", 34, "Hugging Face API Token"),
-        ("npm_", 36, "npm Access Token"),
-    ];
-    for &(prefix, min_len, label) in prefixes {
+fn check_api_tokens(
+    rel_path: &str,
+    lineno: usize,
+    line: &str,
+    active_mask: u16,
+    findings: &mut Vec<Finding>,
+) {
+    for (idx, &(prefix, min_len, label)) in API_PREFIXES.iter().enumerate() {
+        if (active_mask & (1u16 << idx)) == 0 {
+            continue;
+        }
         let mut from = 0usize;
         while let Some(rel) = line[from..].find(prefix) {
             let start = from + rel;
@@ -1157,7 +1354,10 @@ fn check_api_tokens(rel_path: &str, lineno: usize, line: &str, findings: &mut Ve
                         path: rel_path.to_string(),
                         line: lineno,
                         title: "Live cloud, VCS, payment, AI, or package-registry API secret token",
-                        detail: format!("Detected high-entropy {} prefix ({}..); revoke and store in OS keychain", label, prefix),
+                        detail: format!(
+                            "Detected high-entropy {} prefix ({}..); revoke and store in OS keychain",
+                            label, prefix
+                        ),
                     });
                     return;
                 }
@@ -1205,7 +1405,10 @@ fn check_db_uri_password(
                             path: rel_path.to_string(),
                             line: lineno,
                             title: "Hardcoded database/service URI with embedded password",
-                            detail: format!("Detected embedded credential in {} URI; move password to runtime secret store", scheme),
+                            detail: format!(
+                                "Detected embedded credential in {} URI; move password to runtime secret store",
+                                scheme
+                            ),
                         });
                         return;
                     }

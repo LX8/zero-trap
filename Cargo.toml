@@ -1,19 +1,28 @@
 [package]
 name = "zero-trap"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Alexei Ferreira <alexei@lx8labs.com>"]
 license = "AGPL-3.0-or-later"
-description = "Zero-dependency offline Rust CLI catching hidden Unicode/ANSI prompt injections, MCPTox tool poisoning, ClickFix droppers, GitHub Actions injections & secret leaks in milliseconds."
-homepage = "https://lx8labs.com"
+description = "Zero-dependency offline Rust CLI & WASM scanner catching hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections & secret leaks in milliseconds."
+homepage = "https://lx8.github.io/zero-trap/"
 repository = "https://github.com/LX8/zero-trap"
 readme = "README.md"
 keywords = ["security", "mcp", "ai-agents", "prompt-injection", "sarif"]
 categories = ["command-line-utilities", "development-tools"]
 
+[lib]
+name = "zero_trap"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "zero-trap"
+path = "src/main.rs"
+
 [dependencies]
-# Intentionally ZERO external crates — pure Rust stdlib only.
+# Intentionally ZERO external crates — pure Rust stdlib only (native CLI & WASM).
 
 [profile.release]
 opt-level = 3

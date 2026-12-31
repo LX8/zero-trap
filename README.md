@@ -1,14 +1,15 @@
 # zero-trap
 
 [![CI](https://github.com/LX8/zero-trap/actions/workflows/ci.yml/badge.svg)](https://github.com/LX8/zero-trap/actions/workflows/ci.yml)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-2563eb.svg)](LICENSE)
+[![Live WASM Playground](https://img.shields.io/badge/try%20live-offline%20WASM%20playground-2563eb.svg)](https://lx8.github.io/zero-trap/)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/crates-0%20external%20deps-f59e0b.svg)](Cargo.toml)
 
-**Catch hidden Unicode/ANSI prompt injections, poisoned MCP configs, ClickFix droppers, GitHub Actions injections, and leaked API keys in milliseconds — with zero external crates, zero `unsafe` blocks, and zero cloud telemetry.**
+**Catch hidden Unicode/Emoji/ANSI prompt injections, poisoned MCP configs, ClickFix droppers, reverse shells, GitHub Actions injections, and leaked API keys in milliseconds — with zero external crates and zero cloud telemetry.**
 
-> **One job, done honestly:** Audit your installed AI coding agent configs (`zero-trap audit-agents`) and scan untrusted `SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `mcp.json`, `package.json`, `setup.py`, `build.rs`, and `.github/workflows/*.yml` *before* your agent or terminal trusts them.
+> **[Try it live in your browser right now (100% offline Rust WASM, zero uploads) → https://lx8.github.io/zero-trap/](https://lx8.github.io/zero-trap/)**
 
-![zero-trap v0.2.0 demo decoding Unicode Tag smuggling and catching MCPTox, GitHub Actions injection, and live API secrets in under 2 ms](docs/assets/zero-trap-demo.svg)
+![zero-trap v0.3.0 demo decoding Unicode Tag smuggling and catching Emoji Sneaky Bits, reverse shells, and insecure MCP transport](docs/assets/zero-trap-demo.svg)
 
 ---
 
@@ -34,7 +35,7 @@ cargo build --release
 # 1. Audit your installed local AI agent configs & MCP files (100% offline, read-only)
 zero-trap audit-agents
 
-# 2. Verify the scanner itself against 30 planted real-world attacks + 6 clean controls
+# 2. Verify the scanner itself against 34 planted real-world attacks + 6 clean controls
 zero-trap self-test
 
 # 3. Scan any repository, skill folder, or workflow directory
@@ -44,7 +45,8 @@ zero-trap scan ~/.claude/skills --json
 # 4. Audit untrusted clipboard markdown before saving it locally
 pbpaste | zero-trap check-stdin --name SKILL.md
 
-# 5. Install a clean, auditable Git pre-commit hook in one command
+# 5. Inspect any rule's threat model & fix offline, or install a Git pre-commit hook
+zero-trap explain ZT-UNI-001
 zero-trap init-hook
 ```
 
@@ -54,13 +56,16 @@ zero-trap init-hook
 
 In 2026, developers paste community `SKILL.md` files, clone third-party MCP servers, and run repo setup commands dozens of times a week. Five real-world traps slip past human skimming:
 
-1. **Invisible Unicode & ANSI smuggling (`ZT-UNI-001..004`):** Hidden Unicode Tag-block payloads (`U+E0000..U+E007F` — **`zero-trap` decodes and prints the smuggled ASCII text red-handed!**), Trojan Source BiDi overrides, clustered zero-width stealth chars, and ANSI/OSC 52 clipboard-hijack or hidden CSI escape sequences.
-2. **MCPTox & agent config poisoning (`ZT-MCP-001..005`):** Hidden override directives inside MCP tool descriptions, cross-tool shadowing prompts, unbounded auto-approve / skip-permissions flags, local MCP gateways exposed on all network interfaces (`0.0.0.0`) or wildcard CORS origins, and cloud instance metadata SSRF probes.
-3. **ClickFix, CI & supply-chain droppers (`ZT-SUP-001..007`):** Remote pipe-to-shell one-liners, base64/PowerShell encoded execution, malicious `package.json` lifecycle hooks, host credential-store harvesters, sensitive host symlink escapes, GitHub Actions untrusted expression injection inside `run:` shell blocks, and remote-fetch + shell droppers inside Python `setup.py` or Rust `build.rs`.
-4. **Live secret leaks (`ZT-SEC-001..004`):** PEM private keys, high-entropy cloud/VCS/AI/payment/registry tokens (AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, Google, Hugging Face, npm — with automatic placeholder-entropy filtering), hardcoded DB URI passwords, `.npmrc` `_authToken` / `.pypirc` passwords, and hardcoded `Bearer` JWTs.
+1. **Invisible Unicode, Emoji & ANSI smuggling (`ZT-UNI-001..005`):** Hidden Unicode Tag-block payloads (`U+E0000..U+E007F` — **`zero-trap` decodes and prints the hidden ASCII text red-handed!**), Trojan Source BiDi overrides, zero-width clusters, ANSI/OSC 52 clipboard-hijack / hidden CSI sequences, and Unicode Variation Selector smuggling ("Emoji Sneaky Bits" `U+E0100..U+E01EF`).
+2. **MCPTox & agent config poisoning (`ZT-MCP-001..006`):** Hidden override directives inside MCP tool descriptions, cross-tool shadowing prompts, unbounded auto-approve / skip-permissions flags, local MCP gateways exposed on all network interfaces (`0.0.0.0`) or wildcard CORS origins, cloud instance metadata SSRF probes, and unencrypted remote HTTP MCP endpoints or raw-URL package launchers.
+3. **ClickFix, CI, reverse shells & supply-chain droppers (`ZT-SUP-001..008`):** Remote pipe-to-shell one-liners, base64/PowerShell encoded execution, malicious `package.json` lifecycle hooks, host credential-store harvesters, sensitive host symlink escapes, GitHub Actions untrusted expression injection inside `run:` shell blocks, remote-fetch + shell droppers in `setup.py`/`build.rs`, and interactive reverse shells.
+4. **Live secret leaks (`ZT-SEC-001..004`):** PEM private keys, high-entropy cloud/VCS/AI/payment/registry tokens (AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, Google, Hugging Face, npm — with placeholder-entropy filtering), hardcoded DB URI passwords, `.npmrc` `_authToken` / `.pypirc` passwords, and hardcoded `Bearer` JWTs.
 5. **Context hygiene (`ZT-HYG-001..002`):** Hidden HTML comment prompt injections and Markdown image exfiltration beacons.
 
-`zero-trap` compiles to a single **~450 KiB** stripped binary with **0 third-party crates** — so your security scanner cannot itself become a supply-chain attack surface.
+**Architecture & Speed:**
+- **0 external crates** (`Cargo.toml` has zero dependencies for both native CLI and WebAssembly!).
+- **Native CLI & all 25 scanner rules:** `#![forbid(unsafe_code)]` (`0` unsafe blocks; minimal `wasm32` C-ABI buffer shim isolated strictly to `src/wasm.rs`).
+- **SIMD whole-file pre-filtering:** Skips irrelevant byte paths at memory bandwidth — scanning 132 real repository files (~4 MB) in milliseconds.
 
 ---
 
@@ -71,42 +76,34 @@ Drop these portable `SKILL.md` workflow packs into Claude Code, Cursor, Codex, A
 | Skill | Path | What it teaches your agent |
 |---|---|---|
 | **Skill & Prompt Auditor** | [`skills/zero-trap-skill-audit/SKILL.md`](skills/zero-trap-skill-audit/SKILL.md) | Scan third-party `SKILL.md`, `CLAUDE.md`, `AGENTS.md`, and `.cursorrules` before trusting them |
-| **MCP Config Reviewer** | [`skills/zero-trap-mcp-review/SKILL.md`](skills/zero-trap-mcp-review/SKILL.md) | Catch MCPTox poisoning, SSRF metadata probes, permission bypasses, and exposed network bindings |
+| **MCP Config Reviewer** | [`skills/zero-trap-mcp-review/SKILL.md`](skills/zero-trap-mcp-review/SKILL.md) | Catch MCPTox poisoning, SSRF metadata probes, insecure remote HTTP MCPs, permission bypasses, and exposed network bindings |
 | **Secret & Memory Hygiene** | [`skills/zero-trap-secret-hygiene/SKILL.md`](skills/zero-trap-secret-hygiene/SKILL.md) | Gate Git commits, piped snippets, `.npmrc`, and local AI memory files against key leaks |
 
 ---
 
 ## 4-Line GitHub Action (Native SARIF 2.1.0) & `pre-commit`
 
-### GitHub Code Scanning Action
-
 ```yaml
-- uses: LX8/zero-trap@v0.2.0
+- uses: LX8/zero-trap@v0.3.0
   with:
     path: "."
     fail-on: "high"
     sarif-file: "zero-trap.sarif"
 ```
 
-Pair with `github/codeql-action/upload-sarif@v3` pointing at `zero-trap.sarif`.
-
-### `.zerotrapignore` & Inline Suppressions
-
-- Place a `.zerotrapignore` file at your repo root (one path/prefix or `*suffix` per line) to skip fixtures or vendor test suites.
-- Suppress an intentional single-line test fixture with an explicit trailing comment naming the rule ID (`zero-trap:ignore ZT-SUP-001`), or pass `--no-ignore` in strict CI audits.
-- Works with the `pre-commit` framework via [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) or natively via `zero-trap init-hook`.
+Pair with `github/codeql-action/upload-sarif@v3` pointing at `zero-trap.sarif`. Supports `.zerotrapignore`, inline `zero-trap:ignore [RULE_ID]` comments, `--no-ignore`, [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml), and `zero-trap init-hook`.
 
 ---
 
-## 22 Deterministic Rules (5 Categories)
+## 25 Deterministic Rules (5 Categories)
 
-Run `zero-trap rules` or `zero-trap rules --json` at any time:
+Run `zero-trap rules`, `zero-trap rules --json`, or `zero-trap explain <RULE_ID>`:
 
 | Category | Rule IDs | Severity | Detects |
 |---|---|---|---|
-| **Unicode & Terminal Injection** | `ZT-UNI-001` .. `ZT-UNI-004` | Critical / High | Unicode Tag block (`U+E0000..E007F` + live ASCII decode), Trojan Source BiDi overrides, clustered zero-width chars, ANSI/OSC 52 clipboard hijack & hidden CSI escapes |
-| **MCP & Skill Poisoning** | `ZT-MCP-001` .. `ZT-MCP-005` | Critical / High | Coercive MCPTox override tags, cross-tool shadowing / covert exfil prompts, unbounded permission bypass flags, all-interface MCP exposure / wildcard CORS, cloud IMDS metadata SSRF probes |
-| **ClickFix & Supply Chain** | `ZT-SUP-001` .. `ZT-SUP-007` | Critical / High | Remote pipe-to-shell droppers, obfuscated base64 / encoded PowerShell execution, risky `package.json` install hooks, host credential harvest commands, sensitive host symlink escapes, GitHub Actions `run:` expression injection, malicious `setup.py`/`build.rs` build droppers |
+| **Unicode & Terminal Injection** | `ZT-UNI-001` .. `ZT-UNI-005` | Critical / High | Unicode Tag block (+ live ASCII decode), Trojan Source BiDi overrides, zero-width clusters, ANSI/OSC 52 & hidden CSI escapes, Emoji Variation-Selector smuggling |
+| **MCP & Skill Poisoning** | `ZT-MCP-001` .. `ZT-MCP-006` | Critical / High | Coercive MCPTox override tags, cross-tool shadowing / covert exfil, unbounded permission bypass flags, all-interface MCP exposure / wildcard CORS, cloud IMDS SSRF probes, plaintext remote MCP HTTP / raw-URL launchers |
+| **ClickFix & Supply Chain** | `ZT-SUP-001` .. `ZT-SUP-008` | Critical / High | Remote pipe-to-shell droppers, obfuscated base64 / PowerShell execution, risky `package.json` install hooks, host credential harvest commands, sensitive host symlink escapes, GitHub Actions `run:` expression injection, malicious `setup.py`/`build.rs` build droppers, interactive reverse shells |
 | **Secret Leaks** | `ZT-SEC-001` .. `ZT-SEC-004` | Critical / High | PEM private keys, live AWS/GitHub/OpenAI/Anthropic/Stripe/Slack/Google/HF/npm tokens (placeholder-filtered), hardcoded DB URI passwords, `.npmrc`/`.pypirc`/Bearer JWT secrets |
 | **Context Hygiene** | `ZT-HYG-001` .. `ZT-HYG-002` | Medium | Hidden HTML comment prompt injections, Markdown image exfiltration beacons |
 
@@ -114,11 +111,11 @@ Run `zero-trap rules` or `zero-trap rules --json` at any time:
 
 ## Reproducible Proof: Built-In Mayo Severe Self-Test
 
-Instead of vague claims, `zero-trap` embeds its adversarial regression suite directly inside the binary (`zero-trap self-test`):
+Run `zero-trap self-test` (or click **Run 40-Case Mayo Self-Test** in the [live WASM playground](https://lx8.github.io/zero-trap/)):
 
-- **30 / 30 planted real-world attacks caught** (`S_Mayo = 1.0000`) in ~1.2 ms — including verified ASCII decoding of invisible Unicode Tag smuggling.
-- **6 / 6 clean benign negative controls passed** (`FPR = 0.0000`) — including safe GitHub Actions `env:` indirection, placeholder `.env.example`, clean `SKILL.md`, and inline suppression handling.
-- **Dogfooded in CI on Ubuntu + macOS:** `cargo test --release` verifies `zero-trap` scans its own docs, skills, and GitHub workflow files with zero false positives.
+- **34 / 34 planted real-world attacks caught** (`S_Mayo = 1.0000`) in ~1 ms — including live ASCII decoding of invisible Unicode Tag payloads and Emoji Variation-Selector smuggling.
+- **6 / 6 clean benign negative controls passed** (`FPR = 0.0000`) — including safe GitHub Actions `env:` indirection, loopback MCP configs, placeholder `.env.example`, and inline suppression handling.
+- **Dogfooded in CI on Ubuntu + macOS + WASM:** `cargo test --release` verifies `zero-trap` scans its own docs, skills, and GitHub workflows with zero false positives.
 
 ---
 

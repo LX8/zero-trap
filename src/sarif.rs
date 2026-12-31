@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Lx8 Labs (Alexei Ferreira)
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::io::{self, IsTerminal};
@@ -40,11 +41,13 @@ pub fn render_rules_json() -> String {
     for (i, r) in ALL_RULES.iter().enumerate() {
         let comma = if i + 1 < ALL_RULES.len() { "," } else { "" };
         out.push_str(&format!(
-            "    {{\"id\":\"{}\",\"category\":\"{}\",\"severity\":\"{}\",\"title\":\"{}\"}}{}\n",
+            "    {{\"id\":\"{}\",\"category\":\"{}\",\"severity\":\"{}\",\"title\":\"{}\",\"why\":\"{}\",\"remediation\":\"{}\"}}{}\n",
             r.id,
             r.category,
             r.severity.as_str(),
             json_escape(r.title),
+            json_escape(r.why),
+            json_escape(r.remediation),
             comma
         ));
     }
