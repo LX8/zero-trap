@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test (release, zero dependencies)
+        run: |
+          cargo test --release
+          cargo build --release
+
+      - name: Run built-in Mayo self-test (26 attacks + 4 clean controls)
+        run: ./target/release/zero-trap self-test
+
+      - name: Dogfood scan on docs, skills, and workflow config
+        run: |
+          ./target/release/zero-trap scan skills --fail-on medium
+          ./target/release/zero-trap scan README.md --fail-on medium
+          ./target/release/zero-trap scan action.yml --fail-on medium
+          ./target/release/zero-trap scan ETHICS.md --fail-on medium
+          ./target/release/zero-trap scan SECURITY.md --fail-on medium

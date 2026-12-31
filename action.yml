@@ -1,0 +1,51 @@
+name: "Zero-Trap AI & Supply-Chain Scanner"
+description: "Catch hidden Unicode prompt injections, MCPTox tool poisoning, ClickFix droppers, and secret leaks in milliseconds (0 external crates)."
+author: "Lx8 Labs"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Directory or file path to scan"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum severity to fail the build: critical, high, medium, or any"
+    required: false
+    default: "high"
+  sarif-file:
+    description: "Optional path to write SARIF 2.1.0 report for GitHub Code Scanning"
+    required: false
+    default: ""
+  run-self-test:
+    description: "Run built-in 26-attack Mayo severe self-test before scanning"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build zero-trap (0 external crates)
+      shell: bash
+      run: cargo build --release --manifest-path "${{ github.action_path }}/Cargo.toml"
+
+    - name: Run Mayo self-test
+      if: ${{ inputs.run-self-test == 'true' }}
+      shell: bash
+      run: "${{ github.action_path }}/target/release/zero-trap" self-test
+
+    - name: Scan repository with zero-trap
+      shell: bash
+      run: |
+        BIN="${{ github.action_path }}/target/release/zero-trap"
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          set +e
+          "$BIN" scan "${{ inputs.path }}" --sarif --fail-on "${{ inputs.fail-on }}" > "${{ inputs.sarif-file }}"
+          STATUS=$?
+          set -e
+          "$BIN" scan "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}" || true
+          exit "$STATUS"
+        else
+          "$BIN" scan "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}"
+        fi
