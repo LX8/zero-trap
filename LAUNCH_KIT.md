@@ -13,7 +13,7 @@
 
 > Hi HN — I built `zero-trap` because every week I clone community MCP servers or paste `SKILL.md` files into Claude Code, Cursor, or Codex, and I wanted a fast pre-flight trust gate that didn't itself pull in 80 transitive packages or phone home to a cloud LLM.
 >
-> So `zero-trap` is strictly **0 external crates** (Rust `std` only), `#![forbid(unsafe_code)]`, ~378 KiB stripped, 100% offline, and emits human text, `--json`, or GitHub Code Scanning `--sarif` 2.1.0 in ~2 ms.
+> So `zero-trap` is strictly **0 external crates** (Rust `std` only), `#![forbid(unsafe_code)]`, ~450 KiB stripped, 100% offline, and emits human text, `--json`, or GitHub Code Scanning `--sarif` 2.1.0 in ~2 ms.
 >
 > The fastest way to try it on your own machine:
 >
@@ -37,7 +37,7 @@
 
 ## 2. Staggered Reddit Cross-Launch (Same Day +2h / +4h)
 
-- **`r/rust` (`17:30 CET`):** `zero-trap v0.2.0: 0-dependency std-only Rust CLI (~378 KiB, forbid(unsafe_code)) scanning AI agent skills, MCP configs & GitHub Actions for prompt/supply-chain traps`
+- **`r/rust` (`17:30 CET`):** `zero-trap v0.2.0: 0-dependency std-only Rust CLI (~450 KiB, forbid(unsafe_code)) scanning AI agent skills, MCP configs & GitHub Actions for prompt/supply-chain traps`
 - **`r/LocalLLaMA` & `r/ClaudeAI` (`19:00 CET`):** `Run "zero-trap audit-agents" to offline-audit your ~/.claude, ~/.cursor, and MCP configs for invisible Unicode prompt injections & MCPTox in ~2ms (0 deps)`
 - **`r/netsec` (Wed Jan 6 `15:30 CET`):** `zero-trap (AGPL-3.0): 0-dep Rust scanner with 30 built-in adversarial self-tests for Unicode Tag smuggling (with live ASCII decoder), OSC 52, MCPTox, ClickFix & GHA injection`
 
@@ -59,7 +59,7 @@
 > `zero-trap audit-agents`
 >
 > We just released **zero-trap v0.2.0** at Lx8 Labs (open source under `AGPL-3.0-or-later` + our Peace, Life & Environment Covenant):
-> - **0 external crates** (pure Rust standard library, `#![forbid(unsafe_code)]`, ~378 KiB binary)
+> - **0 external crates** (pure Rust standard library, `#![forbid(unsafe_code)]`, ~450 KiB binary)
 > - **22 deterministic rules** catching & decoding invisible Unicode Tag injections, ANSI/OSC 52 tricks, MCPTox tool poisoning, ClickFix droppers, GitHub Actions injections, malicious `setup.py`/`build.rs` hooks, and live API secrets
 > - **30 / 30** planted attacks caught + **6 / 6** clean controls in `zero-trap self-test` (~1 ms)
 > - Ships with **Homebrew install**, **`zero-trap init-hook`**, **3 portable `SKILL.md` packs**, and a **4-line GitHub SARIF Action**

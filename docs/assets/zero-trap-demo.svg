@@ -30,7 +30,7 @@
       <text x="75" y="55" fill="#94a3b8" font-size="12" font-weight="600" text-anchor="middle">MAYO TESTS</text>
 
       <rect x="168" y="0" width="150" height="72" rx="12" fill="#111827" stroke="#f59e0b" stroke-width="1.2"/>
-      <text x="243" y="34" fill="#fbbf24" font-size="24" font-weight="800" text-anchor="middle">378 KiB</text>
+      <text x="243" y="34" fill="#fbbf24" font-size="24" font-weight="800" text-anchor="middle">450 KiB</text>
       <text x="243" y="55" fill="#94a3b8" font-size="12" font-weight="600" text-anchor="middle">0 CRATES</text>
     </g>
   </g>

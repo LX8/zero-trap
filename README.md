@@ -60,7 +60,7 @@ In 2026, developers paste community `SKILL.md` files, clone third-party MCP serv
 4. **Live secret leaks (`ZT-SEC-001..004`):** PEM private keys, high-entropy cloud/VCS/AI/payment/registry tokens (AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, Google, Hugging Face, npm — with automatic placeholder-entropy filtering), hardcoded DB URI passwords, `.npmrc` `_authToken` / `.pypirc` passwords, and hardcoded `Bearer` JWTs.
 5. **Context hygiene (`ZT-HYG-001..002`):** Hidden HTML comment prompt injections and Markdown image exfiltration beacons.
 
-`zero-trap` compiles to a single **~378 KiB** stripped binary with **0 third-party crates** — so your security scanner cannot itself become a supply-chain attack surface.
+`zero-trap` compiles to a single **~450 KiB** stripped binary with **0 third-party crates** — so your security scanner cannot itself become a supply-chain attack surface.
 
 ---
 
