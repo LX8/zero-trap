@@ -27,6 +27,8 @@ const SKIP_DIRS: &[&str] = &[
     "_next",
     ".turbo",
     ".cache",
+    ".worktrees",
+    "worktrees",
 ];
 
 const SKIP_EXTS: &[&str] = &[
@@ -772,13 +774,50 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
     let mut ansi_first_line = 0usize;
     let mut ansi_kind = "";
 
+    let is_html = rel_path.to_ascii_lowercase().ends_with(".html")
+        || rel_path.to_ascii_lowercase().ends_with(".htm");
+
     for (idx, line) in text.lines().enumerate() {
         let lineno = idx + 1;
         if has_suspicious_utf8 && !line.is_ascii() {
-            let mut line_zw = 0usize;
-            let mut line_vs = 0usize;
+            let mut zw_strict_positions: Vec<usize> = Vec::new();
+            let mut line_zw_run = 0usize;
+            let mut max_zw_run = 0usize;
+            let mut line_vs_supp = 0usize;
+            let mut line_vs_run = 0usize;
+            let mut max_vs_run = 0usize;
             for (cidx, ch) in line.chars().enumerate() {
                 let cp = ch as u32;
+                let is_vs_supp = (0xE0100..=0xE01EF).contains(&cp);
+                let is_vs_any = is_vs_supp || (0xFE00..=0xFE0F).contains(&cp);
+                let is_zw_strict = matches!(cp, 0x200B | 0x200C | 0x2060)
+                    || (cp == 0xFEFF && !(lineno == 1 && cidx == 0));
+                let is_zw_any = is_zw_strict || cp == 0x00AD;
+
+                if is_vs_any {
+                    line_vs_run += 1;
+                    if line_vs_run > max_vs_run {
+                        max_vs_run = line_vs_run;
+                    }
+                    if is_vs_supp {
+                        line_vs_supp += 1;
+                    }
+                } else {
+                    line_vs_run = 0;
+                }
+
+                if is_zw_any {
+                    line_zw_run += 1;
+                    if line_zw_run > max_zw_run {
+                        max_zw_run = line_zw_run;
+                    }
+                    if is_zw_strict || (!is_html && cp == 0x00AD) {
+                        zw_strict_positions.push(cidx);
+                    }
+                } else {
+                    line_zw_run = 0;
+                }
+
                 if (0xE0000..=0xE007F).contains(&cp) {
                     if tag_first_line == 0 {
                         tag_first_line = lineno;
@@ -788,30 +827,27 @@ fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<F
                     if (0x20..=0x7E).contains(&ascii) && tag_decoded.len() < 96 {
                         tag_decoded.push(ascii as u8 as char);
                     }
-                } else if (0xFE00..=0xFE0F).contains(&cp) || (0xE0100..=0xE01EF).contains(&cp) {
-                    line_vs += 1;
                 } else if matches!(cp, 0x202A..=0x202E | 0x2066..=0x2069 | 0x061C) {
                     if bidi_first_line == 0 {
                         bidi_first_line = lineno;
                     }
                     bidi_count += 1;
-                } else if matches!(cp, 0x200B | 0x200C | 0x2060 | 0x00AD)
-                    || (cp == 0xFEFF && !(lineno == 1 && cidx == 0))
-                {
-                    line_zw += 1;
                 }
             }
-            if line_zw >= 3 {
+            let has_zw_window_cluster = zw_strict_positions
+                .windows(3)
+                .any(|w| w[2].saturating_sub(w[0]) <= 64);
+            if max_zw_run >= 2 || has_zw_window_cluster {
                 if zw_first_line == 0 {
                     zw_first_line = lineno;
                 }
-                zw_count += line_zw;
+                zw_count += zw_strict_positions.len().max(max_zw_run);
             }
-            if line_vs >= 4 {
+            if max_vs_run >= 4 || line_vs_supp >= 4 {
                 if vs_first_line == 0 {
                     vs_first_line = lineno;
                 }
-                vs_count += line_vs;
+                vs_count += max_vs_run.max(line_vs_supp);
             }
         }
 

@@ -88,31 +88,94 @@ pub fn sanitize_text(input: &str) -> SanitizeReport {
         after_ansi.push_str(input);
     }
 
-    // 2. Strip invisible Unicode traps line-by-line while preserving exact line endings.
+    // 2. Strip invisible Unicode traps line-by-line while preserving exact line endings
+    //    and legitimate standalone emoji selectors (e.g. U+FE0F) or distant typography struts.
     let mut line_idx = 0usize;
     for chunk in after_ansi.split_inclusive('\n') {
         line_idx += 1;
-        let zw_on_line = chunk
-            .chars()
-            .enumerate()
-            .filter(|&(cidx, ch)| {
-                let cp = ch as u32;
-                matches!(cp, 0x200B | 0x200C | 0x2060 | 0x00AD)
-                    || (cp == 0xFEFF && !(line_idx == 1 && cidx == 0))
-            })
-            .count();
-        let vs_on_line = chunk
-            .chars()
-            .filter(|&ch| {
-                let cp = ch as u32;
-                (0xFE00..=0xFE0F).contains(&cp) || (0xE0100..=0xE01EF).contains(&cp)
-            })
-            .count();
+        if chunk.is_ascii() {
+            rep.cleaned.push_str(chunk);
+            continue;
+        }
+        let chars: Vec<char> = chunk.chars().collect();
+        let n = chars.len();
+        let mut strip_vs = vec![false; n];
+        let mut strip_zw = vec![false; n];
 
-        let strip_zw = zw_on_line >= 3;
-        let strip_vs = vs_on_line >= 4;
+        let mut supp_vs_indices: Vec<usize> = Vec::new();
+        let mut zw_strict_indices: Vec<usize> = Vec::new();
+        let mut i = 0usize;
+        while i < n {
+            let cp = chars[i] as u32;
+            let is_vs = (0xFE00..=0xFE0F).contains(&cp) || (0xE0100..=0xE01EF).contains(&cp);
+            if is_vs {
+                let start = i;
+                while i < n {
+                    let c = chars[i] as u32;
+                    let is_supp = (0xE0100..=0xE01EF).contains(&c);
+                    if is_supp {
+                        supp_vs_indices.push(i);
+                    }
+                    if is_supp || (0xFE00..=0xFE0F).contains(&c) {
+                        i += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if i - start >= 4 {
+                    for flag in &mut strip_vs[start..i] {
+                        *flag = true;
+                    }
+                }
+                continue;
+            }
+            i += 1;
+        }
+        if supp_vs_indices.len() >= 4 {
+            for idx in supp_vs_indices {
+                strip_vs[idx] = true;
+            }
+        }
 
-        for (cidx, ch) in chunk.chars().enumerate() {
+        let mut j = 0usize;
+        while j < n {
+            let cp = chars[j] as u32;
+            let is_zw_strict = matches!(cp, 0x200B | 0x200C | 0x2060)
+                || (cp == 0xFEFF && !(line_idx == 1 && j == 0));
+            let is_zw_any = is_zw_strict || cp == 0x00AD;
+            if is_zw_any {
+                let start = j;
+                while j < n {
+                    let c = chars[j] as u32;
+                    let st = matches!(c, 0x200B | 0x200C | 0x2060)
+                        || (c == 0xFEFF && !(line_idx == 1 && j == 0));
+                    if st {
+                        zw_strict_indices.push(j);
+                    }
+                    if st || c == 0x00AD {
+                        j += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if j - start >= 2 {
+                    for flag in &mut strip_zw[start..j] {
+                        *flag = true;
+                    }
+                }
+                continue;
+            }
+            j += 1;
+        }
+        for w in zw_strict_indices.windows(3) {
+            if w[2].saturating_sub(w[0]) <= 64 {
+                strip_zw[w[0]] = true;
+                strip_zw[w[1]] = true;
+                strip_zw[w[2]] = true;
+            }
+        }
+
+        for (cidx, &ch) in chars.iter().enumerate() {
             let cp = ch as u32;
             if (0xE0000..=0xE007F).contains(&cp) {
                 rep.tags_stripped += 1;
@@ -122,14 +185,11 @@ pub fn sanitize_text(input: &str) -> SanitizeReport {
                 rep.bidi_stripped += 1;
                 continue;
             }
-            if strip_vs && ((0xFE00..=0xFE0F).contains(&cp) || (0xE0100..=0xE01EF).contains(&cp)) {
+            if strip_vs[cidx] {
                 rep.variation_selectors_stripped += 1;
                 continue;
             }
-            if strip_zw
-                && (matches!(cp, 0x200B | 0x200C | 0x2060 | 0x00AD)
-                    || (cp == 0xFEFF && !(line_idx == 1 && cidx == 0)))
-            {
+            if strip_zw[cidx] {
                 rep.zero_width_stripped += 1;
                 continue;
             }

@@ -449,7 +449,7 @@ mod tests {
         );
         assert_eq!(rep.attacks_caught, 34);
         assert_eq!(rep.attacks_total, 34);
-        assert_eq!(rep.benign_clean, 8);
+        assert_eq!(rep.benign_clean, 11);
         assert_eq!(rep.s_mayo, 1.0);
         assert_eq!(rep.false_positive_rate, 0.0);
     }
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn sanitize_disarms_all_invisible_unicode_and_ansi_traps_cleanly() {
         let poisoned = format!(
-            "Safe line\u{E0049}\u{E0067}\nBiDi \u{202E}rev\nEmoji 😊\u{E0100}\u{E0101}\u{E0102}\u{E0103}\nZW a\u{200B}\u{200B}\u{200C}\u{2060}b\nANSI \x1b]52;c;YWJj\x07ok\n"
+            "Safe line\u{E0049}\u{E0067}\nBiDi \u{202E}rev\nSolar \u{2600}\u{FE0F} Emoji 😊\u{E0100}\u{E0101}\u{E0102}\u{E0103}\nZW a\u{200B}\u{200B}\u{200C}\u{2060}b\nANSI \x1b]52;c;YWJj\x07ok\n"
         );
         let rep = sanitize_text(&poisoned);
         assert_eq!(rep.tags_stripped, 2);
@@ -479,7 +479,7 @@ mod tests {
         assert_eq!(rep.variation_selectors_stripped, 4);
         assert_eq!(rep.zero_width_stripped, 4);
         assert_eq!(rep.ansi_sequences_stripped, 1);
-        assert!(rep.cleaned.contains("Safe line\nBiDi rev\nEmoji 😊\nZW ab\nANSI ok\n"));
+        assert!(rep.cleaned.contains("Safe line\nBiDi rev\nSolar \u{2600}\u{FE0F} Emoji 😊\nZW ab\nANSI ok\n"));
 
         let mut after_findings = Vec::new();
         scan_text_with_opts("SKILL.md", &rep.cleaned, ScanOptions::default(), &mut after_findings);

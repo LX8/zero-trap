@@ -35,7 +35,7 @@ cargo build --release
 # 1. Audit your installed local AI agent configs & MCP files (100% offline, read-only)
 zero-trap audit-agents
 
-# 2. Verify the scanner itself against 34 planted real-world attacks + 8 clean controls
+# 2. Verify the scanner itself against 34 planted real-world attacks + 11 clean controls
 zero-trap self-test
 
 # 3. Scan any repository, skill folder, or workflow directory
@@ -85,14 +85,14 @@ Drop these portable `SKILL.md` workflow packs into Claude Code, Cursor, Codex, A
 ## 4-Line GitHub Action (Native SARIF 2.1.0) & `pre-commit`
 
 ```yaml
-- uses: LX8/zero-trap@v0.4.1
+- uses: LX8/zero-trap@v0.4.2
   with:
     path: "."
     fail-on: "high"
     sarif-file: "zero-trap.sarif"
 ```
 
-Pair with `github/codeql-action/upload-sarif@v3` pointing at `zero-trap.sarif`. Supports `.zerotrapignore`, inline `zero-trap:ignore [RULE_ID]` comments, `--no-ignore`, [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml), and `zero-trap init-hook`.
+Pair with `github/codeql-action/upload-sarif@v4` pointing at `zero-trap.sarif`. Supports `.zerotrapignore`, inline `zero-trap:ignore [RULE_ID]` comments, `--no-ignore`, [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml), and `zero-trap init-hook`.
 
 ---
 
@@ -112,10 +112,10 @@ Run `zero-trap rules`, `zero-trap rules --json`, or `zero-trap explain <RULE_ID>
 
 ## Reproducible Proof: Built-In Mayo Severe Self-Test
 
-Run `zero-trap self-test` (or click **Run 42-Case Mayo Self-Test** in the [live WASM playground](https://lx8.github.io/zero-trap/)):
+Run `zero-trap self-test` (or click **Run 44-Case Mayo Self-Test** in the [live WASM playground](https://lx8.github.io/zero-trap/)):
 
 - **34 / 34 planted real-world attacks caught** (`S_Mayo = 1.0000`) in ~1 ms — including live ASCII decoding of invisible Unicode Tag payloads and Emoji Variation-Selector smuggling.
-- **8 / 8 clean benign negative controls passed** (`FPR = 0.0000`) — including safe GitHub Actions `env:` indirection, loopback MCP configs, PEM regex detectors, placeholder `.env.example`, and inline suppression handling.
+- **11 / 11 clean benign negative controls passed** (`FPR = 0.0000`) — including safe GitHub Actions `env:` indirection, loopback MCP configs, PEM regex detectors, multi-emoji prose, HTML soft-hyphens, KaTeX minified math HTML struts, placeholder `.env.example`, and inline suppression handling.
 - **Dogfooded in CI on Ubuntu + macOS + WASM:** `cargo test --release` verifies `zero-trap` scans its own docs, skills, and GitHub workflows with zero false positives.
 
 ---
