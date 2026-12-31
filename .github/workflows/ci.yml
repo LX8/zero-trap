@@ -11,7 +11,10 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -20,7 +23,7 @@ jobs:
           cargo test --release
           cargo build --release
 
-      - name: Run built-in Mayo self-test (26 attacks + 4 clean controls)
+      - name: Run built-in Mayo self-test (30 attacks + 6 clean controls)
         run: ./target/release/zero-trap self-test
 
       - name: Dogfood scan on docs, skills, and workflow config
@@ -30,3 +33,14 @@ jobs:
           ./target/release/zero-trap scan action.yml --fail-on medium
           ./target/release/zero-trap scan ETHICS.md --fail-on medium
           ./target/release/zero-trap scan SECURITY.md --fail-on medium
+          ./target/release/zero-trap scan .github/workflows --fail-on medium
+
+      - name: Generate SARIF report (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: ./target/release/zero-trap scan skills --sarif --fail-on high > zero-trap.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'push'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: zero-trap.sarif

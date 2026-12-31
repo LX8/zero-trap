@@ -1,6 +1,6 @@
 ---
 name: zero-trap-secret-hygiene
-description: Prevent accidental leaks of private keys, cloud/AI/VCS API tokens, and hardcoded database passwords into Git commits, agent prompts, or local AI memory files.
+description: Prevent accidental leaks of private keys, cloud/AI/VCS/registry API tokens, .npmrc/.pypirc credentials, Bearer JWTs, and hardcoded database passwords into Git commits, agent prompts, or local AI memory files.
 ---
 
 # Zero-Trap Secret & Memory Hygiene
@@ -9,15 +9,19 @@ Use this skill before `git commit`, before publishing open-source artifacts, or 
 
 ## Workflow
 
-1. **Scan staged workspace files**:
+1. **Install the native pre-commit hook in your repository**:
+   ```bash
+   zero-trap init-hook
+   ```
+2. **Scan staged workspace files**:
    ```bash
    zero-trap scan . --fail-on high
    ```
-2. **Gate piped drafts or memory snippets via stdin**:
+3. **Gate piped drafts or memory snippets via stdin**:
    ```bash
    zero-trap check-stdin --name draft.md --json --fail-on high < draft.md
    ```
-3. **Export SARIF 2.1.0 for CI / GitHub Code Scanning**:
+4. **Export SARIF 2.1.0 for CI / GitHub Code Scanning**:
    ```bash
    zero-trap scan . --sarif > zero-trap.sarif
    ```
@@ -25,8 +29,9 @@ Use this skill before `git commit`, before publishing open-source artifacts, or 
 ## Covered Secret Patterns
 
 - **`ZT-SEC-001`:** PEM private cryptographic keys.
-- **`ZT-SEC-002`:** Live AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, and Google API keys (with automatic placeholder-entropy filtering to avoid noisy alerts on obvious sample strings).
+- **`ZT-SEC-002`:** Live AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, Google, Hugging Face, and npm API tokens (with automatic placeholder-entropy filtering).
 - **`ZT-SEC-003`:** Hardcoded PostgreSQL, MongoDB, MySQL, and Redis URIs containing embedded passwords.
+- **`ZT-SEC-004`:** Hardcoded `.npmrc` auth tokens, `.pypirc` passwords, and live `Bearer` JWT secrets.
 - **`ZT-HYG-002`:** Remote Markdown image beacons carrying sensitive query parameters.
 
 ## Remediation

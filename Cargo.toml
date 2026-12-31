@@ -1,21 +1,23 @@
-# SPDX-FileCopyrightText: 2026 Lx8 Labs (Alexei Ferreira)
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 [package]
 name = "zero-trap"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+rust-version = "1.70"
+authors = ["Alexei Ferreira <alexei@lx8labs.com>"]
 license = "AGPL-3.0-or-later"
-description = "Zero-dependency Rust scanner & Agent Skills pack that catches hidden Unicode prompt injections, MCPTox tool poisoning, ClickFix droppers, and secret leaks in <5ms."
-readme = "README.md"
+description = "Zero-dependency offline Rust CLI catching hidden Unicode/ANSI prompt injections, MCPTox tool poisoning, ClickFix droppers, GitHub Actions injections & secret leaks in milliseconds."
+homepage = "https://lx8labs.com"
 repository = "https://github.com/LX8/zero-trap"
-keywords = ["security", "ai-agents", "mcp", "prompt-injection", "rust"]
+readme = "README.md"
+keywords = ["security", "mcp", "ai-agents", "prompt-injection", "sarif"]
 categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
-# Intentionally empty: 0 external crates, 0 transitive supply-chain risk.
+# Intentionally ZERO external crates — pure Rust stdlib only.
 
 [profile.release]
 opt-level = 3
-lto = "thin"
+lto = true
+codegen-units = 1
 strip = true
+panic = "abort"

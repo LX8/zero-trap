@@ -1,0 +1,7 @@
+- id: zero-trap
+  name: zero-trap (AI skill, MCP, ClickFix & secret scanner)
+  description: Offline 0-dependency Rust static scanner for prompt injections, MCPTox, ClickFix & secrets.
+  entry: zero-trap scan --fail-on high
+  language: system
+  pass_filenames: true
+  types: [text]

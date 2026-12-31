@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-binaries:
+    strategy:
+      matrix:
+        include:
+          - os: macos-14
+            target: aarch64-apple-darwin
+            ext: ""
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ext: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: ".exe"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test and build release binary
+        shell: bash
+        run: |
+          cargo test --release
+          cargo build --release --target ${{ matrix.target }}
+          BIN="target/${{ matrix.target }}/release/zero-trap${{ matrix.ext }}"
+          "$BIN" self-test
+
+      - name: Package release archive
+        shell: bash
+        run: |
+          mkdir -p dist
+          NAME="zero-trap-${{ github.ref_name }}-${{ matrix.target }}"
+          BIN="target/${{ matrix.target }}/release/zero-trap${{ matrix.ext }}"
+          if [ "${{ matrix.ext }}" = ".exe" ]; then
+            7z a "dist/${NAME}.zip" "$BIN" LICENSE ETHICS.md README.md
+          else
+            tar -czf "dist/${NAME}.tar.gz" -C "target/${{ matrix.target }}/release" zero-trap -C "${{ github.workspace }}" LICENSE ETHICS.md README.md
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+
+  publish-release:
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
