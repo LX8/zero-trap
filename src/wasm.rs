@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Lx8 Labs (Alexei Ferreira)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Minimal zero-dependency WebAssembly C-ABI bridge (compiled only for wasm32-unknown-unknown).
-// Core scanner, rule engine, SARIF emitter, and Mayo self-test remain 100% #![forbid(unsafe_code)].
+// Core scanner, sanitizer, rule engine, SARIF emitter, and Mayo self-test remain 100% #![forbid(unsafe_code)].
 
 use std::cell::RefCell;
 
 use crate::rules::Finding;
+use crate::sanitize::{render_sanitize_json, sanitize_text};
 use crate::sarif::{render_json, render_rules_json, render_sarif};
 use crate::scanner::{scan_text_with_opts, sort_findings, ScanOptions, ScanReport};
 use crate::self_test::{render_self_test_json, run_self_test};
@@ -43,7 +44,6 @@ fn write_output(s: String) -> usize {
     })
 }
 
-/// Scans INPUT_BUF formatted as `<filename>\n<file_content>` and writes JSON (mode=0) or SARIF (mode=1) to OUTPUT_BUF.
 #[no_mangle]
 pub extern "C" fn zt_scan(input_len: usize, mode: u32, respect_ignore: u32) -> usize {
     let raw = INPUT_BUF.with(|b| {
@@ -80,6 +80,17 @@ pub extern "C" fn zt_scan(input_len: usize, mode: u32, respect_ignore: u32) -> u
         render_json(&rep)
     };
     write_output(out)
+}
+
+#[no_mangle]
+pub extern "C" fn zt_sanitize(input_len: usize) -> usize {
+    let raw = INPUT_BUF.with(|b| {
+        let v = b.borrow();
+        let n = input_len.min(v.len());
+        String::from_utf8_lossy(&v[..n]).into_owned()
+    });
+    let rep = sanitize_text(&raw);
+    write_output(render_sanitize_json(&rep))
 }
 
 #[no_mangle]

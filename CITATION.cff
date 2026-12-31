@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you reference zero-trap in security audits, research, or tooling, please cite it as below."
+title: "zero-trap: Zero-Dependency Offline Rust CLI & WebAssembly Scanner for AI Agent Skills, MCP Configs, and Supply-Chain Traps"
+version: 0.4.0
+date-released: 2026-12-31
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/LX8/zero-trap"
+url: "https://lx8.github.io/zero-trap/"
+authors:
+  - family-names: Ferreira
+    given-names: Alexei
+    orcid: "https://orcid.org/0009-0009-0139-3700"
+    affiliation: "Lx8 Labs"
+keywords:
+  - rust
+  - webassembly
+  - prompt-injection
+  - mcp-security
+  - supply-chain-security
+  - sarif
+  - zero-dependencies

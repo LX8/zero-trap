@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="zt-title zt-desc">
-  <title id="zt-title">zero-trap v0.3.0 — Offline AI Skill, MCP and Supply-Chain Trap Scanner</title>
+  <title id="zt-title">zero-trap v0.4.0 — Detect, Decode &amp; Disarm AI Skill, MCP and Supply-Chain Traps</title>
   <desc id="zt-desc">Zero-dependency Rust CLI and WebAssembly browser scanner catching 34 of 34 planted 2026 attacks with 6 of 6 clean benign controls.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -22,7 +22,7 @@
 
     <text x="44" y="102" fill="#f8fafc" font-size="40" font-weight="800" letter-spacing="-0.6">zero-trap</text>
     <text x="242" y="102" fill="#60a5fa" font-size="22" font-weight="600">AI Skill, MCP &amp; Supply-Chain Scanner</text>
-    <text x="44" y="132" fill="#94a3b8" font-size="16">Offline Rust CLI · Live WASM Playground · SARIF Action</text>
+    <text x="44" y="132" fill="#94a3b8" font-size="16">Detect · Decode · Disarm · Live WASM · SARIF</text>
 
     <g transform="translate(836, 38)">
       <rect x="0" y="0" width="150" height="72" rx="12" fill="#111827" stroke="#3b82f6" stroke-width="1.2"/>

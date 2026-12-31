@@ -1,0 +1,26 @@
+name: "False Positive Report"
+description: "Report a benign file or pattern falsely flagged by zero-trap so we can tighten precision while keeping S_Mayo = 1.0000."
+title: "[FP] "
+labels: ["false-positive"]
+body:
+  - type: input
+    id: rule_id
+    attributes:
+      label: "Rule ID Flagged"
+      placeholder: "e.g., ZT-SUP-001 or ZT-SEC-002"
+    validations:
+      required: true
+  - type: input
+    id: filename
+    attributes:
+      label: "Filename / Path"
+      placeholder: "e.g., docs/install.md"
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: "Minimal Benign Snippet"
+      description: "Paste the benign line that falsely triggered zero-trap."
+    validations:
+      required: true

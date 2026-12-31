@@ -1,11 +1,11 @@
 [package]
 name = "zero-trap"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Alexei Ferreira <alexei@lx8labs.com>"]
 license = "AGPL-3.0-or-later"
-description = "Zero-dependency offline Rust CLI & WASM scanner catching hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections & secret leaks in milliseconds."
+description = "Zero-dependency offline Rust CLI & WASM scanner + sanitizer catching and disarming hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections & secret leaks."
 homepage = "https://lx8.github.io/zero-trap/"
 repository = "https://github.com/LX8/zero-trap"
 readme = "README.md"

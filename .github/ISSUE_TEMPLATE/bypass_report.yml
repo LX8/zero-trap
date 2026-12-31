@@ -1,0 +1,39 @@
+name: "Bypass / New 2026 Trap Pattern"
+description: "Report an evasion technique or real-world AI/MCP/supply-chain trap that zero-trap missed — confirmed bypasses become permanent Mayo regression tests."
+title: "[Bypass] "
+labels: ["security", "bypass", "mayo-mutant"]
+body:
+  - type: markdown
+    attributes:
+      value: "Every confirmed bypass gets turned into a permanent planted-attack case in `src/self_test.rs` (synthetic/defanged payloads only — never paste live credentials)."
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Trap Category"
+      options:
+        - "Unicode / Emoji / ANSI Injection (ZT-UNI)"
+        - "MCP & Skill Poisoning (ZT-MCP)"
+        - "ClickFix / CI / Supply Chain / Reverse Shell (ZT-SUP)"
+        - "Secret Leak (ZT-SEC)"
+        - "Context Hygiene (ZT-HYG)"
+    validations:
+      required: true
+  - type: input
+    id: filename
+    attributes:
+      label: "Target Filename Context"
+      placeholder: "e.g., SKILL.md, mcp.json, .github/workflows/ci.yml"
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: "Minimal Defanged Reproducer"
+      description: "Use `.invalid` domains and dummy tokens only."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected Rule / Behavior"
+      placeholder: "Which rule should catch it, or what new rule should be added?"

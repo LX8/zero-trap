@@ -5,7 +5,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/crates-0%20external%20deps-f59e0b.svg)](Cargo.toml)
 
-**Catch hidden Unicode/Emoji/ANSI prompt injections, poisoned MCP configs, ClickFix droppers, reverse shells, GitHub Actions injections, and leaked API keys in milliseconds — with zero external crates and zero cloud telemetry.**
+**Detect, decode, and disarm hidden Unicode/Emoji/ANSI prompt injections, poisoned MCP configs, ClickFix droppers, reverse shells, GitHub Actions injections, and leaked API keys in milliseconds — with zero external crates and zero cloud telemetry.**
 
 > **[Try it live in your browser right now (100% offline Rust WASM, zero uploads) → https://lx8.github.io/zero-trap/](https://lx8.github.io/zero-trap/)**
 
@@ -45,7 +45,8 @@ zero-trap scan ~/.claude/skills --json
 # 4. Audit untrusted clipboard markdown before saving it locally
 pbpaste | zero-trap check-stdin --name SKILL.md
 
-# 5. Inspect any rule's threat model & fix offline, or install a Git pre-commit hook
+# 5. Disarm hidden Unicode/Emoji/BiDi/ANSI traps cleanly, inspect any rule, or install a Git pre-commit hook
+zero-trap sanitize untrusted-SKILL.md > clean-SKILL.md
 zero-trap explain ZT-UNI-001
 zero-trap init-hook
 ```
@@ -84,7 +85,7 @@ Drop these portable `SKILL.md` workflow packs into Claude Code, Cursor, Codex, A
 ## 4-Line GitHub Action (Native SARIF 2.1.0) & `pre-commit`
 
 ```yaml
-- uses: LX8/zero-trap@v0.3.0
+- uses: LX8/zero-trap@v0.4.0
   with:
     path: "."
     fail-on: "high"

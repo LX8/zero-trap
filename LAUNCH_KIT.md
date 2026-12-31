@@ -1,4 +1,4 @@
-# zero-trap v0.3.0 — Synchronized Launch Kit (Jan 6–7, 2027 Peak Window)
+# zero-trap v0.4.0 — Synchronized Launch Kit (Jan 6–7, 2027 Peak Window)
 
 > **Social/HN Outbound Lock:** `outbound_transmitted = false` · `auto_send_allowed = false` · `founder_signoff_required = true`
 > **Optimal launch window:** **Thu Jan 7, 2027 at `15:30 CET` (`09:30 EST`)** (48h after Tue Jan 5 `tupa-epistemic-verifier` Show HN #1 so neither cannibalizes the other).
@@ -20,8 +20,9 @@
 >
 > ```bash
 > brew tap LX8/tap && brew install zero-trap
-> zero-trap audit-agents   # read-only offline scan of ~/.claude, ~/.cursor, ~/.codex, MCP configs
-> zero-trap self-test      # 34 planted real-world attacks + 6 clean benign controls (~1 ms)
+> zero-trap audit-agents               # read-only offline scan of ~/.claude, ~/.cursor, ~/.codex, MCP configs
+> zero-trap sanitize SKILL.md > ok.md  # deterministically disarm hidden Unicode/Emoji/BiDi/ANSI traps
+> zero-trap self-test                  # 34 planted real-world attacks + 6 clean benign controls (~1 ms)
 > ```
 >
 > What its 25 deterministic rules catch:
@@ -38,15 +39,15 @@
 
 ## 2. Staggered Reddit Cross-Launch (Thu Jan 7 +2h / +4h)
 
-- **`r/rust` (`17:30 CET`):** `zero-trap v0.3.0: 0-dependency std-only Rust CLI + raw WASM playground scanning AI skills, MCP configs & GitHub Actions for prompt/supply-chain traps`
+- **`r/rust` (`17:30 CET`):** `zero-trap v0.4.0: 0-dependency std-only Rust CLI + raw WASM scanner & sanitizer for AI skills, MCP configs & GitHub Actions`
 - **`r/LocalLLaMA` & `r/ClaudeAI` (`19:00 CET`):** `Try zero-trap in browser WASM (zero uploads) or run "zero-trap audit-agents" to catch invisible Unicode/Emoji prompt injections & poisoned MCP configs`
-- **`r/netsec` (Fri Jan 8 `15:30 CET`):** `zero-trap v0.3.0 (AGPL-3.0): 0-dep Rust + WASM scanner with 34 built-in adversarial self-tests for Unicode Tag decoding, Emoji Sneaky Bits, OSC 52, MCPTox, ClickFix, reverse shells & GHA injection`
+- **`r/netsec` (Fri Jan 8 `15:30 CET`):** `zero-trap v0.4.0 (AGPL-3.0): 0-dep Rust + WASM detector & sanitizer with 34 built-in adversarial self-tests for Unicode Tag decoding, Emoji Sneaky Bits, OSC 52, MCPTox, ClickFix, reverse shells & GHA injection`
 
 ---
 
 ## 3. Evergreen Directory PRs (Wed Jan 6 `10:45 CET`)
 
 1. **`This Week in Rust` (`rust-lang/this-week-in-rust`):**
-   `[zero-trap v0.3.0](https://github.com/LX8/zero-trap) — 0-dependency std-only Rust CLI, live WebAssembly playground, Homebrew formula & SARIF scanner decoding hidden Unicode/Emoji prompt injections and blocking MCPTox, ClickFix, reverse shells, GitHub Actions injections & secret leaks.`
+   `[zero-trap v0.4.0](https://github.com/LX8/zero-trap) — 0-dependency std-only Rust CLI, live WebAssembly playground, Homebrew formula & SARIF scanner/sanitizer decoding & disarming hidden Unicode/Emoji prompt injections and blocking MCPTox, ClickFix, reverse shells, GitHub Actions injections & secret leaks.`
 2. **`Awesome-MCP-Servers` / `Awesome-Claude-Skills` / `Awesome-AI-Security`:**
    `- [zero-trap](https://github.com/LX8/zero-trap) — Offline 0-dependency Rust CLI & live WASM playground (audit-agents + SARIF Action + 3 SKILL.md packs) catching Unicode/Emoji smuggling, MCPTox & ClickFix traps (AGPL-3.0).`

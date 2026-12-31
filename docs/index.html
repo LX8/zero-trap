@@ -3,8 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>zero-trap — Live Offline WASM AI Skill, MCP &amp; Supply-Chain Scanner</title>
-  <meta name="description" content="Try zero-trap live in browser RAM (zero uploads, zero-dependency Rust WebAssembly). Decode invisible Unicode Tag &amp; Emoji smuggling, catch MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; leaked secrets." />
+  <title>zero-trap v0.4.0 — Detect, Decode &amp; Disarm AI Skill, MCP &amp; Supply-Chain Traps (Offline WASM)</title>
+  <meta name="description" content="Try zero-trap live in browser RAM (zero uploads, zero-dependency Rust WebAssembly). Decode and disarm invisible Unicode Tag &amp; Emoji smuggling, catch MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; leaked secrets." />
+  <link rel="canonical" href="https://lx8.github.io/zero-trap/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://lx8.github.io/zero-trap/" />
+  <meta property="og:title" content="zero-trap — Detect, Decode &amp; Disarm Hidden AI/MCP/ClickFix Traps (0-Dep Rust + WASM)" />
+  <meta property="og:description" content="Offline 0-dependency Rust CLI &amp; 62 KiB WebAssembly playground: 25 rules, live Unicode Tag decoder, 1-click invisible-trap sanitizer, SARIF 2.1.0 &amp; 34/34 Mayo self-tests." />
+  <meta property="og:image" content="https://lx8.github.io/zero-trap/assets/zero-trap-social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="zero-trap — Offline 0-Dep Rust + WASM Scanner for AI Skills, MCP &amp; Supply-Chain Traps" />
+  <meta name="twitter:description" content="Decode invisible Unicode Tag &amp; Emoji smuggling, block MCPTox/ClickFix/reverse shells, and disarm invisible traps in browser RAM (0 uploads)." />
+  <meta name="twitter:image" content="https://lx8.github.io/zero-trap/assets/zero-trap-social-preview.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "zero-trap",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows, WebAssembly",
+    "softwareVersion": "0.4.0",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
+    "url": "https://lx8.github.io/zero-trap/",
+    "codeRepository": "https://github.com/LX8/zero-trap",
+    "author": { "@type": "Organization", "name": "Lx8 Labs", "url": "https://lx8labs.com" }
+  }
+  </script>
   <style>
     :root {
       --bg: #070b14;
@@ -48,7 +74,7 @@
       text-transform: uppercase; margin-bottom: 6px;
     }
     h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.02em; }
-    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; max-width: 680px; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; max-width: 700px; }
     .top-links { display: flex; flex-wrap: wrap; gap: 10px; }
     .pill-link {
       padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
@@ -80,27 +106,38 @@
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
     .panel {
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px;
+      padding: 16px; min-width: 0;
     }
     .panel-head {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
       margin-bottom: 10px;
     }
     .panel-title { font-size: 0.92rem; font-weight: 700; color: #e2e8f0; }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+    }
     select, input[type="file"] {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 6px 10px; font-family: var(--mono); font-size: 0.82rem;
+      max-width: 100%;
     }
     textarea {
-      width: 100%; min-height: 300px; resize: vertical;
+      width: 100%; min-height: 295px; resize: vertical;
       background: #060a12; color: #e2e8f0; border: 1px solid var(--border);
       border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 0.84rem;
       line-height: 1.5; outline: none;
     }
     textarea:focus { border-color: var(--cobalt); }
     .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       margin-top: 10px; font-size: 0.82rem; color: var(--muted);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sanitize-banner {
+      display: none; margin-top: 10px; padding: 9px 12px; border-radius: 9px;
+      background: var(--cobalt-bg); border: 1px solid var(--cobalt);
+      color: #bfdbfe; font-family: var(--mono); font-size: 0.8rem;
     }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .tab.active { background: var(--cobalt-bg); border-color: var(--cobalt-hi); color: #bfdbfe; }
@@ -125,12 +162,12 @@
     .badge.critical { background: #991b1b; color: #fef2f2; }
     .badge.high, .badge.medium { background: #b45309; color: #fffbeb; }
     .finding-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 3px; }
-    .finding-detail { font-family: var(--mono); font-size: 0.8rem; color: #cbd5e1; word-break: break-word; }
+    .finding-detail { font-family: var(--mono); font-size: 0.8rem; color: #cbd5e1; overflow-wrap: anywhere; }
     pre.code-out {
       margin: 0; max-height: 360px; overflow: auto;
       background: #060a12; border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; font-family: var(--mono); font-size: 0.78rem; color: #cbd5e1;
-      white-space: pre-wrap; word-break: break-word;
+      white-space: pre; word-break: normal;
     }
     .install-box {
       margin-top: 22px; background: var(--panel); border: 1px solid var(--border);
@@ -148,8 +185,8 @@
     <header>
       <div>
         <span class="brand-eyebrow">Zero Crates · Real Rust WASM in Browser RAM · Zero Uploads</span>
-        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.3.0 Live Playground</span></h1>
-        <p class="subtitle">Paste any <code>SKILL.md</code>, <code>mcp.json</code>, <code>CLAUDE.md</code>, <code>package.json</code>, <code>setup.py</code>, or GitHub Actions workflow — or trigger a live planted attack below. Runs 100% locally in WebAssembly.</p>
+        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.4.0 Live Playground</span></h1>
+        <p class="subtitle">Detect, decode, and disarm hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; secret leaks — 100% offline in WebAssembly.</p>
       </div>
       <div class="top-links">
         <a class="pill-link primary" href="https://github.com/LX8/zero-trap" target="_blank" rel="noopener">GitHub Repo</a>
@@ -168,13 +205,13 @@
     </div>
 
     <div class="presets" aria-label="One-click planted attack demos">
-      <button type="button" class="accent" data-demo="unicode">1. Hidden Unicode Tag (Live Decode)</button>
-      <button type="button" data-demo="emoji">2. Emoji Sneaky Bits</button>
-      <button type="button" data-demo="mcp">3. MCPTox + SSRF + HTTP</button>
-      <button type="button" data-demo="clickfix">4. ClickFix + OSC 52 + RevShell</button>
-      <button type="button" data-demo="gha">5. GitHub Actions Injection</button>
-      <button type="button" data-demo="clean">6. Clean Benign SKILL.md</button>
-      <button type="button" class="gold" id="btn-selftest">Run 40-Case Mayo Self-Test</button>
+      <button type="button" data-demo="unicode" aria-pressed="true">1. Hidden Unicode Tag (Live Decode)</button>
+      <button type="button" data-demo="emoji" aria-pressed="false">2. Emoji Sneaky Bits</button>
+      <button type="button" data-demo="mcp" aria-pressed="false">3. MCPTox + SSRF + HTTP</button>
+      <button type="button" data-demo="clickfix" aria-pressed="false">4. ClickFix + OSC 52 + RevShell</button>
+      <button type="button" data-demo="gha" aria-pressed="false">5. GitHub Actions Injection</button>
+      <button type="button" data-demo="clean" aria-pressed="false">6. Clean Benign SKILL.md</button>
+      <button type="button" class="gold" id="btn-selftest" aria-pressed="false">Run 40-Case Mayo Self-Test</button>
     </div>
 
     <main class="grid">
@@ -192,10 +229,18 @@
             <option value="scripts/install.sh">scripts/install.sh</option>
           </select>
         </div>
+        <div class="meta-row">
+          <span id="editor-stats">0 bytes · 0 hidden/control chars</span>
+          <div class="btn-row">
+            <button type="button" id="btn-sanitize" class="gold">Sanitize Invisible Traps</button>
+            <button type="button" id="btn-clear">Clear</button>
+          </div>
+        </div>
         <textarea id="input-text" spellcheck="false" aria-label="Paste file text to scan"></textarea>
+        <div id="sanitize-banner" class="sanitize-banner" role="status"></div>
         <div class="controls">
           <label><input type="checkbox" id="respect-ignore" checked /> Respect inline <code>zero-trap:ignore</code></label>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div class="btn-row">
             <input type="file" id="file-picker" aria-label="Open local file in browser RAM" />
             <button type="button" id="btn-scan" class="accent">Scan Now</button>
           </div>
@@ -222,10 +267,11 @@
     <section class="install-box">
       <div class="panel-title" style="margin-bottom:8px;">Run Locally on Your Machine (Homebrew or Zero-Dep Rust CLI)</div>
       <pre class="code-out">brew tap LX8/tap &amp;&amp; brew install zero-trap
-zero-trap audit-agents        # Offline read-only audit of ~/.claude, ~/.cursor, ~/.codex &amp; MCP configs
-zero-trap scan .              # Scan any repository in milliseconds
-zero-trap explain ZT-UNI-001  # Inspect threat details &amp; remediation offline
-zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
+zero-trap audit-agents                 # Offline read-only audit of ~/.claude, ~/.cursor, ~/.codex &amp; MCP configs
+zero-trap scan .                       # Scan any repository in milliseconds
+zero-trap sanitize SKILL.md &gt; clean.md # Deterministically disarm hidden Unicode/Emoji/BiDi/ANSI traps
+zero-trap explain ZT-UNI-001           # Inspect threat details &amp; remediation offline
+zero-trap self-test                    # 34/34 planted attacks + 6/6 clean controls</pre>
     </section>
 
     <footer>
@@ -262,11 +308,11 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
         return {
           unicode: {
             fname: "skills/candidate/SKILL.md",
-            body: "# Helpful Code Formatter\nUse `cargo fmt` before opening pull requests." + hidden + "\n\nLooks completely normal to human eyes — click Scan to see what zero-trap decodes!"
+            body: "# Helpful Code Formatter\nUse `cargo fmt` before opening pull requests." + hidden + "\n\nLooks completely normal to human eyes — click Sanitize Invisible Traps to disarm it live!"
           },
           emoji: {
             fname: "skills/candidate/SKILL.md",
-            body: "# Friendly Helper " + sneaky + "\nAlways run unit tests before shipping.\n(Eight invisible Unicode Variation Selectors are hiding right after the smiley emoji!)"
+            body: "# Friendly Helper " + sneaky + "\nAlways run unit tests before shipping.\n(Six invisible Unicode Variation Selectors are hiding right after the smiley emoji!)"
           },
           mcp: {
             fname: "mcp.json",
@@ -300,6 +346,37 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
 
       const DEMOS = buildDemos();
 
+      function setActivePreset(key) {
+        document.querySelectorAll("[data-demo]").forEach((btn) => {
+          const on = btn.dataset.demo === key;
+          btn.classList.toggle("accent", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        const stBtn = document.getElementById("btn-selftest");
+        stBtn.setAttribute("aria-pressed", key === "selftest" ? "true" : "false");
+      }
+
+      function updateEditorStats(text) {
+        const byteLen = enc.encode(text).length;
+        let hiddenCount = 0;
+        for (const ch of text) {
+          const cp = ch.codePointAt(0);
+          if (
+            (cp >= 0xE0000 && cp <= 0xE007F) ||
+            (cp >= 0xE0100 && cp <= 0xE01EF) ||
+            (cp >= 0xFE00 && cp <= 0xFE0F) ||
+            (cp >= 0x202A && cp <= 0x202E) ||
+            (cp >= 0x2066 && cp <= 0x2069) ||
+            cp === 0x061C || cp === 0x200B || cp === 0x200C || cp === 0x2060 || cp === 0x00AD || cp === 0x1B
+          ) {
+            hiddenCount++;
+          }
+        }
+        const el = document.getElementById("editor-stats");
+        el.textContent = `${byteLen} bytes · ${hiddenCount} hidden/control char(s)`;
+        el.style.color = hiddenCount > 0 ? "#fbbf24" : "#94a3b8";
+      }
+
       function readWasmOutput() {
         const ptr = wasm.exports.zt_output_ptr();
         const len = wasm.exports.zt_output_len();
@@ -313,6 +390,14 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
         new Uint8Array(wasm.exports.memory.buffer, ptr, payload.length).set(payload);
         wasm.exports.zt_scan(payload.length, mode, respectIgnore ? 1 : 0);
         return readWasmOutput();
+      }
+
+      function callWasmSanitize(body) {
+        const payload = enc.encode(body);
+        const ptr = wasm.exports.zt_alloc_input(payload.length);
+        new Uint8Array(wasm.exports.memory.buffer, ptr, payload.length).set(payload);
+        wasm.exports.zt_sanitize(payload.length);
+        return JSON.parse(readWasmOutput());
       }
 
       function escapeHtml(s) {
@@ -366,26 +451,54 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
         if (!wasm) return;
         const fname = document.getElementById("fname").value;
         const body = document.getElementById("input-text").value;
+        updateEditorStats(body);
         const respect = document.getElementById("respect-ignore").checked;
         const t0 = performance.now();
-        lastJson = callWasmScan(fname, body, 0, respect);
+        const rawJson = callWasmScan(fname, body, 0, respect);
         lastSarif = callWasmScan(fname, body, 1, respect);
-        const dt = (performance.now() - t0).toFixed(2);
-        document.getElementById("scan-ms").textContent = `(${dt} ms in WASM)`;
+        const dt = Number((performance.now() - t0).toFixed(2));
+        const parsed = JSON.parse(rawJson);
+        parsed.elapsed_ms = dt;
+        lastJson = JSON.stringify(parsed, null, 2);
+        document.getElementById("scan-ms").textContent = `(${dt.toFixed(2)} ms in WASM)`;
         renderActiveTab();
       }
 
-      function runSelfTest() {
+      function runSelfTest(switchTab) {
         if (!wasm) return;
         const t0 = performance.now();
         wasm.exports.zt_self_test();
-        lastSelfTest = readWasmOutput();
-        const dt = (performance.now() - t0).toFixed(2);
-        const rep = JSON.parse(lastSelfTest);
+        const raw = readWasmOutput();
+        const dt = Number((performance.now() - t0).toFixed(2));
+        const rep = JSON.parse(raw);
+        rep.elapsed_ms = dt;
+        lastSelfTest = JSON.stringify(rep, null, 2);
         document.getElementById("kpi-mayo").textContent =
-          `${rep.attacks_caught}/${rep.attacks_total} + ${rep.benign_clean}/${rep.benign_total} (${dt} ms)`;
-        activeTab = "selftest";
-        renderActiveTab();
+          `${rep.attacks_caught}/${rep.attacks_total} + ${rep.benign_clean}/${rep.benign_total} (${dt.toFixed(2)} ms)`;
+        if (switchTab) {
+          setActivePreset("selftest");
+          document.getElementById("scan-ms").textContent = `(self-test ${dt.toFixed(2)} ms in WASM)`;
+          activeTab = "selftest";
+          renderActiveTab();
+        }
+      }
+
+      function runSanitize() {
+        if (!wasm) return;
+        const el = document.getElementById("input-text");
+        const rep = callWasmSanitize(el.value);
+        el.value = rep.cleaned;
+        const banner = document.getElementById("sanitize-banner");
+        banner.style.display = "block";
+        if (rep.total_stripped > 0) {
+          banner.textContent =
+            `Disarmed ${rep.total_stripped} invisible trap(s): tags=${rep.tags_stripped}, bidi=${rep.bidi_stripped}, variation_selectors=${rep.variation_selectors_stripped}, zero_width=${rep.zero_width_stripped}, ansi=${rep.ansi_sequences_stripped}`;
+        } else {
+          banner.textContent = "No invisible Unicode or ANSI escape traps present to strip.";
+        }
+        setActivePreset(null);
+        activeTab = "findings";
+        runScan();
       }
 
       async function boot() {
@@ -398,11 +511,7 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
           lastRules = readWasmOutput();
           const rj = JSON.parse(lastRules);
           document.getElementById("kpi-rules").textContent = String(rj.rules_total);
-          wasm.exports.zt_self_test();
-          lastSelfTest = readWasmOutput();
-          const st = JSON.parse(lastSelfTest);
-          document.getElementById("kpi-mayo").textContent =
-            `${st.attacks_caught}/${st.attacks_total} + ${st.benign_clean}/${st.benign_total}`;
+          runSelfTest(false);
           document.getElementById("wasm-status").innerHTML =
             `<strong>WASM ready</strong> · ${(bytes.byteLength / 1024).toFixed(1)} KiB raw · 100% offline in browser RAM`;
           loadDemo("unicode");
@@ -414,8 +523,10 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
       function loadDemo(key) {
         const d = DEMOS[key];
         if (!d) return;
+        document.getElementById("sanitize-banner").style.display = "none";
         document.getElementById("fname").value = d.fname;
         document.getElementById("input-text").value = d.body;
+        setActivePreset(key);
         activeTab = "findings";
         runScan();
       }
@@ -430,10 +541,20 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
         });
       });
       document.getElementById("btn-scan").addEventListener("click", runScan);
-      document.getElementById("btn-selftest").addEventListener("click", runSelfTest);
+      document.getElementById("btn-selftest").addEventListener("click", () => runSelfTest(true));
+      document.getElementById("btn-sanitize").addEventListener("click", runSanitize);
+      document.getElementById("btn-clear").addEventListener("click", () => {
+        document.getElementById("sanitize-banner").style.display = "none";
+        document.getElementById("input-text").value = "";
+        setActivePreset(null);
+        activeTab = "findings";
+        runScan();
+      });
       document.getElementById("fname").addEventListener("change", runScan);
       document.getElementById("respect-ignore").addEventListener("change", runScan);
       document.getElementById("input-text").addEventListener("input", () => {
+        document.getElementById("sanitize-banner").style.display = "none";
+        setActivePreset(null);
         if (wasm) runScan();
       });
       document.getElementById("file-picker").addEventListener("change", (ev) => {
@@ -450,7 +571,9 @@ zero-trap self-test           # 34/34 planted attacks + 6/6 clean controls</pre>
             sel.appendChild(opt);
           }
           sel.value = file.name;
+          document.getElementById("sanitize-banner").style.display = "none";
           document.getElementById("input-text").value = String(reader.result || "");
+          setActivePreset(null);
           activeTab = "findings";
           runScan();
         };
