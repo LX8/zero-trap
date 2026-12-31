@@ -4,7 +4,7 @@
 
 use std::env;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::time::Instant;
@@ -88,36 +88,48 @@ fn install_pre_commit_hook(repo_root: &Path, force: bool) -> Result<PathBuf, Str
     Ok(hook_path)
 }
 
+fn write_stdout_safe(text: &str) {
+    let mut out = io::stdout().lock();
+    if let Err(e) = out.write_all(text.as_bytes()) {
+        if e.kind() == io::ErrorKind::BrokenPipe {
+            process::exit(0);
+        }
+        eprintln!("error writing stdout: {}", e);
+        process::exit(2);
+    }
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
-        print!("{}", HELP);
+        write_stdout_safe(HELP);
         return;
     }
     if matches!(args[0].as_str(), "-V" | "--version" | "version") {
-        println!("zero-trap {}", env!("CARGO_PKG_VERSION"));
+        write_stdout_safe(&format!("zero-trap {}\n", env!("CARGO_PKG_VERSION")));
         return;
     }
 
     match args[0].as_str() {
         "rules" => {
             if args.iter().any(|a| a == "--json") {
-                print!("{}", render_rules_json());
+                write_stdout_safe(&render_rules_json());
             } else {
-                println!(
-                    "zero-trap {} built-in rules ({} total):",
+                let mut buf = format!(
+                    "zero-trap {} built-in rules ({} total):\n",
                     env!("CARGO_PKG_VERSION"),
                     ALL_RULES.len()
                 );
                 for r in ALL_RULES {
-                    println!(
-                        "  {:<10} [{:<8}] ({:<23}) {}",
+                    buf.push_str(&format!(
+                        "  {:<10} [{:<8}] ({:<23}) {}\n",
                         r.id,
                         r.severity.as_str(),
                         r.category,
                         r.title
-                    );
+                    ));
                 }
+                write_stdout_safe(&buf);
             }
         }
         "explain" => {
@@ -191,7 +203,7 @@ fn main() {
                     process::exit(2);
                 }
                 if json_mode {
-                    print!("{}", render_sanitize_json(&rep));
+                    write_stdout_safe(&render_sanitize_json(&rep));
                 } else {
                     eprintln!(
                         "zero-trap sanitize: stripped {} invisible trap(s) in {} (tags={}, bidi={}, vs={}, zw={}, ansi={})",
@@ -205,9 +217,9 @@ fn main() {
                     );
                 }
             } else if json_mode {
-                print!("{}", render_sanitize_json(&rep));
+                write_stdout_safe(&render_sanitize_json(&rep));
             } else {
-                print!("{}", rep.cleaned);
+                write_stdout_safe(&rep.cleaned);
                 eprintln!(
                     "zero-trap sanitize: stripped {} invisible trap(s) (tags={}, bidi={}, vs={}, zw={}, ansi={})",
                     rep.total_stripped(),
@@ -415,11 +427,12 @@ fn main() {
 }
 
 fn emit_report(report: &ScanReport, fmt: &str, color: bool) {
-    match fmt {
-        "json" => print!("{}", render_json(report)),
-        "sarif" => print!("{}", render_sarif(report)),
-        _ => print!("{}", render_human(report, color)),
-    }
+    let rendered = match fmt {
+        "json" => render_json(report),
+        "sarif" => render_sarif(report),
+        _ => render_human(report, color),
+    };
+    write_stdout_safe(&rendered);
 }
 
 #[cfg(test)]
@@ -436,7 +449,7 @@ mod tests {
         );
         assert_eq!(rep.attacks_caught, 34);
         assert_eq!(rep.attacks_total, 34);
-        assert_eq!(rep.benign_clean, 6);
+        assert_eq!(rep.benign_clean, 8);
         assert_eq!(rep.s_mayo, 1.0);
         assert_eq!(rep.false_positive_rate, 0.0);
     }

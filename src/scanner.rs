@@ -24,9 +24,25 @@ const SKIP_DIRS: &[&str] = &[
     "dist",
     "build",
     ".next",
+    "_next",
     ".turbo",
     ".cache",
 ];
+
+const SKIP_EXTS: &[&str] = &[
+    "pdf", "png", "jpg", "jpeg", "gif", "webp", "ico", "bmp", "tiff",
+    "woff", "woff2", "ttf", "otf", "eot",
+    "zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar",
+    "wasm", "epub", "mp4", "mov", "webm", "mp3", "wav", "ogg", "flac",
+    "sqlite", "sqlite3", "db", "pyc", "class", "o", "a", "so", "dylib", "dll", "exe",
+];
+
+fn is_skipped_binary_ext(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|ext| SKIP_EXTS.contains(&ext.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
+}
 
 const API_PREFIXES: &[(&str, usize, &str)] = &[
     ("AKIA", 20, "AWS Access Key ID"),
@@ -374,6 +390,10 @@ fn scan_single_file(
     suppressed_count: &mut usize,
     findings: &mut Vec<Finding>,
 ) {
+    if is_skipped_binary_ext(path) {
+        *files_skipped += 1;
+        return;
+    }
     let meta = match fs::metadata(path) {
         Ok(m) => m,
         Err(_) => {
@@ -538,7 +558,7 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
         let lineno = idx + 1;
 
         // Cheap case-sensitive checks before touching `lower` buffer
-        if has_pem && line.len() >= 27 && line.contains("PRIVATE KEY-----") && line.contains("-----BEGIN ") {
+        if has_pem && has_real_pem_private_key_header(line) {
             fill_lower(&mut lower, line);
             if !lower.contains("example") && !lower.contains("dummy") {
                 findings.push(Finding {
@@ -691,6 +711,26 @@ fn fill_lower(buf: &mut String, line: &str) {
     buf.clear();
     buf.push_str(line);
     buf.make_ascii_lowercase();
+}
+
+/// Matches authentic PEM private key headers (`-----BEGIN [TYPE ]PRIVATE KEY-----`)
+/// while ignoring regex pattern definitions (`[A-Z ]*`) and JS/Python string concatenations (`' + '`).
+fn has_real_pem_private_key_header(line: &str) -> bool {
+    if line.len() < 27 {
+        return false;
+    }
+    let Some(start) = line.find("-----BEGIN ") else {
+        return false;
+    };
+    let rest = &line[start + "-----BEGIN ".len()..];
+    let Some(end) = rest.find("PRIVATE KEY-----") else {
+        return false;
+    };
+    let label = &rest[..end];
+    label.len() <= 32
+        && label
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b' ' || b == b'-')
 }
 
 fn check_unicode_and_ansi_traps(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>zero-trap v0.4.0 — Detect, Decode &amp; Disarm AI Skill, MCP &amp; Supply-Chain Traps (Offline WASM)</title>
+  <title>zero-trap v0.4.1 — Detect, Decode &amp; Disarm AI Skill, MCP &amp; Supply-Chain Traps (Offline WASM)</title>
   <meta name="description" content="Try zero-trap live in browser RAM (zero uploads, zero-dependency Rust WebAssembly). Decode and disarm invisible Unicode Tag &amp; Emoji smuggling, catch MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; leaked secrets." />
   <link rel="canonical" href="https://lx8.github.io/zero-trap/" />
   <meta property="og:type" content="website" />
@@ -24,7 +24,7 @@
     "name": "zero-trap",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows, WebAssembly",
-    "softwareVersion": "0.4.0",
+    "softwareVersion": "0.4.1",
     "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
     "url": "https://lx8.github.io/zero-trap/",
     "codeRepository": "https://github.com/LX8/zero-trap",
@@ -185,7 +185,7 @@
     <header>
       <div>
         <span class="brand-eyebrow">Zero Crates · Real Rust WASM in Browser RAM · Zero Uploads</span>
-        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.4.0 Live Playground</span></h1>
+        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.4.1 Live Playground</span></h1>
         <p class="subtitle">Detect, decode, and disarm hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; secret leaks — 100% offline in WebAssembly.</p>
       </div>
       <div class="top-links">
@@ -199,7 +199,7 @@
       <div id="wasm-status">Loading <code>zero_trap.wasm</code> into browser RAM…</div>
       <div class="kpis">
         <span class="kpi">Rules: <strong id="kpi-rules">25</strong></span>
-        <span class="kpi">Mayo Self-Test: <strong id="kpi-mayo">34/34 + 6/6</strong></span>
+        <span class="kpi">Mayo Self-Test: <strong id="kpi-mayo">34/34 + 8/8</strong></span>
         <span class="kpi gold">Network Uploads: <strong>0 bytes</strong></span>
       </div>
     </div>
@@ -211,7 +211,7 @@
       <button type="button" data-demo="clickfix" aria-pressed="false">4. ClickFix + OSC 52 + RevShell</button>
       <button type="button" data-demo="gha" aria-pressed="false">5. GitHub Actions Injection</button>
       <button type="button" data-demo="clean" aria-pressed="false">6. Clean Benign SKILL.md</button>
-      <button type="button" class="gold" id="btn-selftest" aria-pressed="false">Run 40-Case Mayo Self-Test</button>
+      <button type="button" class="gold" id="btn-selftest" aria-pressed="false">Run 42-Case Mayo Self-Test</button>
     </div>
 
     <main class="grid">
@@ -271,7 +271,7 @@ zero-trap audit-agents                 # Offline read-only audit of ~/.claude, ~
 zero-trap scan .                       # Scan any repository in milliseconds
 zero-trap sanitize SKILL.md &gt; clean.md # Deterministically disarm hidden Unicode/Emoji/BiDi/ANSI traps
 zero-trap explain ZT-UNI-001           # Inspect threat details &amp; remediation offline
-zero-trap self-test                    # 34/34 planted attacks + 6/6 clean controls</pre>
+zero-trap self-test                    # 34/34 planted attacks + 8/8 clean controls</pre>
     </section>
 
     <footer>
