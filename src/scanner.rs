@@ -196,6 +196,49 @@ pub fn scan_path(target: &Path, opts: ScanOptions) -> Result<ScanReport, String>
     })
 }
 
+/// Local AI coding agent skill, rules, and MCP configuration paths discovered by `zero-trap audit-agents`
+/// across Claude Code/Desktop, Cursor, Codex, Google Antigravity / Gemini CLI, Windsurf, VS Code / Copilot,
+/// Continue, Cline, Zed, OpenCode, and OpenClaw (37 standard home-relative paths, strictly read-only).
+pub const LOCAL_AGENT_CANDIDATES: &[&str] = &[
+    ".claude.json",
+    ".claude/skills",
+    ".claude/commands",
+    ".claude/agents",
+    ".claude/CLAUDE.md",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".config/claude",
+    ".cursor/rules",
+    ".cursor/mcp.json",
+    ".config/Cursor/User/mcp.json",
+    ".codex/skills",
+    ".codex/AGENTS.md",
+    ".codex/config.toml",
+    ".gemini/skills",
+    ".gemini/GEMINI.md",
+    ".gemini/settings.json",
+    ".gemini/antigravity/mcp_config.json",
+    ".gemini/antigravity/skills",
+    ".gemini/antigravity/global_workflows",
+    ".gemini/config/plugins",
+    ".windsurf/rules",
+    ".windsurf/mcp.json",
+    ".codeium/windsurf/mcp_config.json",
+    ".continue/config.json",
+    ".continue/config.yaml",
+    ".cline",
+    ".copilot",
+    ".opencode",
+    ".openclaw",
+    ".config/zed/settings.json",
+    ".mcp.json",
+    ".config/Code/User/mcp.json",
+    "Library/Application Support/Claude/claude_desktop_config.json",
+    "Library/Application Support/Cursor/User/mcp.json",
+    "Library/Application Support/Code/User/mcp.json",
+    "Library/Application Support/Code - Insiders/User/mcp.json",
+];
+
 pub fn audit_local_agents(opts: ScanOptions) -> Result<(ScanReport, Vec<String>), String> {
     let started = Instant::now();
     let home = env::var("HOME")
@@ -203,30 +246,7 @@ pub fn audit_local_agents(opts: ScanOptions) -> Result<(ScanReport, Vec<String>)
         .map_err(|_| "could not determine HOME directory".to_string())?;
     let home_path = PathBuf::from(&home);
 
-    let candidates: &[&str] = &[
-        ".claude/skills",
-        ".claude/CLAUDE.md",
-        ".claude/settings.json",
-        ".claude/settings.local.json",
-        ".cursor/rules",
-        ".cursor/mcp.json",
-        ".codex/skills",
-        ".codex/AGENTS.md",
-        ".gemini/skills",
-        ".gemini/GEMINI.md",
-        ".gemini/settings.json",
-        ".windsurf/rules",
-        ".continue/config.json",
-        ".continue/config.yaml",
-        ".opencode",
-        ".mcp.json",
-        ".config/claude",
-        ".config/Cursor/User/mcp.json",
-        ".config/Code/User/mcp.json",
-        "Library/Application Support/Claude/claude_desktop_config.json",
-        "Library/Application Support/Cursor/User/mcp.json",
-        "Library/Application Support/Code/User/mcp.json",
-    ];
+    let candidates: &[&str] = LOCAL_AGENT_CANDIDATES;
 
     let mut checked = Vec::new();
     let mut files_scanned = 0usize;

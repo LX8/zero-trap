@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>zero-trap v0.4.2 — Detect, Decode &amp; Disarm AI Skill, MCP &amp; Supply-Chain Traps (Offline WASM)</title>
+  <title>zero-trap v0.4.3 — Detect, Decode &amp; Disarm AI Skill, MCP &amp; Supply-Chain Traps (Offline WASM)</title>
   <meta name="description" content="Try zero-trap live in browser RAM (zero uploads, zero-dependency Rust WebAssembly). Decode and disarm invisible Unicode Tag &amp; Emoji smuggling, catch MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; leaked secrets." />
   <link rel="canonical" href="https://lx8.github.io/zero-trap/" />
   <meta property="og:type" content="website" />
@@ -24,7 +24,7 @@
     "name": "zero-trap",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows, WebAssembly",
-    "softwareVersion": "0.4.2",
+    "softwareVersion": "0.4.3",
     "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
     "url": "https://lx8.github.io/zero-trap/",
     "codeRepository": "https://github.com/LX8/zero-trap",
@@ -185,7 +185,7 @@
     <header>
       <div>
         <span class="brand-eyebrow">Zero Crates · Real Rust WASM in Browser RAM · Zero Uploads</span>
-        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.4.2 Live Playground</span></h1>
+        <h1>zero-trap <span style="color:var(--cobalt-hi);font-weight:600;">v0.4.3 Live Playground</span></h1>
         <p class="subtitle">Detect, decode, and disarm hidden Unicode/Emoji/ANSI prompt injections, MCPTox, ClickFix, reverse shells, GitHub Actions injections &amp; secret leaks — 100% offline in WebAssembly.</p>
       </div>
       <div class="top-links">
@@ -267,7 +267,7 @@
     <section class="install-box">
       <div class="panel-title" style="margin-bottom:8px;">Run Locally on Your Machine (Homebrew or Zero-Dep Rust CLI)</div>
       <pre class="code-out">brew tap LX8/tap &amp;&amp; brew install zero-trap
-zero-trap audit-agents                 # Offline read-only audit of ~/.claude, ~/.cursor, ~/.codex &amp; MCP configs
+zero-trap audit-agents                 # Offline read-only audit across 37 Claude/Cursor/Codex/Antigravity/Windsurf/Zed/VS Code paths
 zero-trap scan .                       # Scan any repository in milliseconds
 zero-trap sanitize SKILL.md &gt; clean.md # Deterministically disarm hidden Unicode/Emoji/BiDi/ANSI traps
 zero-trap explain ZT-UNI-001           # Inspect threat details &amp; remediation offline

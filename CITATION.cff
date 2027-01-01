@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you reference zero-trap in security audits, research, or tooling, please cite it as below."
 title: "zero-trap: Zero-Dependency Offline Rust CLI & WebAssembly Scanner for AI Agent Skills, MCP Configs, and Supply-Chain Traps"
-version: 0.4.2
-date-released: 2026-12-31
+version: 0.4.3
+date-released: 2027-01-01
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/LX8/zero-trap"
 url: "https://lx8.github.io/zero-trap/"

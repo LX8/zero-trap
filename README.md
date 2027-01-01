@@ -85,7 +85,7 @@ Drop these portable `SKILL.md` workflow packs into Claude Code, Cursor, Codex, A
 ## 4-Line GitHub Action (Native SARIF 2.1.0) & `pre-commit`
 
 ```yaml
-- uses: LX8/zero-trap@v0.4.2
+- uses: LX8/zero-trap@v0.4.3
   with:
     path: "."
     fail-on: "high"

@@ -563,6 +563,24 @@ mod tests {
     }
 
     #[test]
+    fn audit_agents_covers_all_major_2027_agent_ecosystems() {
+        use std::collections::HashSet;
+        use zero_trap::scanner::LOCAL_AGENT_CANDIDATES;
+        assert_eq!(LOCAL_AGENT_CANDIDATES.len(), 37);
+        let uniq: HashSet<&str> = LOCAL_AGENT_CANDIDATES.iter().copied().collect();
+        assert_eq!(uniq.len(), LOCAL_AGENT_CANDIDATES.len(), "duplicate candidate paths");
+        for p in LOCAL_AGENT_CANDIDATES {
+            assert!(!p.starts_with('/') && !p.contains(".."), "unsafe candidate path: {}", p);
+        }
+        assert!(uniq.contains(".gemini/antigravity/mcp_config.json"));
+        assert!(uniq.contains(".gemini/config/plugins"));
+        assert!(uniq.contains(".claude.json"));
+        assert!(uniq.contains(".codeium/windsurf/mcp_config.json"));
+        assert!(uniq.contains(".config/zed/settings.json"));
+        assert!(uniq.contains(".openclaw"));
+    }
+
+    #[test]
     fn zero_trap_scans_own_repository_cleanly_without_false_positives() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let rep = scan_path(&root, ScanOptions::default()).unwrap();
