@@ -470,10 +470,8 @@ mod tests {
 
     #[test]
     fn sanitize_disarms_all_invisible_unicode_and_ansi_traps_cleanly() {
-        let poisoned = format!(
-            "Safe line\u{E0049}\u{E0067}\nBiDi \u{202E}rev\nSolar \u{2600}\u{FE0F} Emoji 😊\u{E0100}\u{E0101}\u{E0102}\u{E0103}\nZW a\u{200B}\u{200B}\u{200C}\u{2060}b\nANSI \x1b]52;c;YWJj\x07ok\n"
-        );
-        let rep = sanitize_text(&poisoned);
+        let poisoned = "Safe line\u{E0049}\u{E0067}\nBiDi \u{202E}rev\nSolar \u{2600}\u{FE0F} Emoji 😊\u{E0100}\u{E0101}\u{E0102}\u{E0103}\nZW a\u{200B}\u{200B}\u{200C}\u{2060}b\nANSI \x1b]52;c;YWJj\x07ok\n";
+        let rep = sanitize_text(poisoned);
         assert_eq!(rep.tags_stripped, 2);
         assert_eq!(rep.bidi_stripped, 1);
         assert_eq!(rep.variation_selectors_stripped, 4);

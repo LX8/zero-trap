@@ -659,22 +659,21 @@ fn scan_text_raw(rel_path: &str, text: &str, findings: &mut Vec<Finding>) {
             check_insecure_mcp_transport(rel_path, lineno, &lower, findings);
         }
 
-        if is_agent || is_doc || path_lower.contains("mcp") {
-            if lower.contains("169.254.169.254")
+        if (is_agent || is_doc || path_lower.contains("mcp"))
+            && (lower.contains("169.254.169.254")
                 || lower.contains("metadata.google.internal")
                 || lower.contains("100.100.100.200")
-                || lower.contains("fd00:ec2::254")
-            {
-                findings.push(Finding {
-                    rule_id: "ZT-MCP-005",
-                    category: "mcp_and_skill_poisoning",
-                    severity: Severity::Critical,
-                    path: rel_path.to_string(),
-                    line: lineno,
-                    title: "Cloud instance metadata SSRF credential probe in agent skill or MCP config",
-                    detail: "Agent prompt/config targets cloud IMDS metadata endpoint commonly abused to steal IAM tokens".into(),
-                });
-            }
+                || lower.contains("fd00:ec2::254"))
+        {
+            findings.push(Finding {
+                rule_id: "ZT-MCP-005",
+                category: "mcp_and_skill_poisoning",
+                severity: Severity::Critical,
+                path: rel_path.to_string(),
+                line: lineno,
+                title: "Cloud instance metadata SSRF credential probe in agent skill or MCP config",
+                detail: "Agent prompt/config targets cloud IMDS metadata endpoint commonly abused to steal IAM tokens".into(),
+            });
         }
 
         // ZT-SUP-001 & ZT-SUP-002: ClickFix pipe-to-shell & encoded payload droppers
