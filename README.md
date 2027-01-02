@@ -42,8 +42,9 @@ zero-trap self-test
 zero-trap scan .
 zero-trap scan ~/.claude/skills --json
 
-# 4. Audit untrusted clipboard markdown before saving it locally
+# 4. Audit untrusted clipboard markdown or headless browser output before feeding an LLM
 pbpaste | zero-trap check-stdin --name SKILL.md
+obscura fetch https://example.com --dump markdown --quiet | zero-trap check-stdin --name page.md
 
 # 5. Disarm hidden Unicode/Emoji/BiDi/ANSI traps cleanly, inspect any rule, or install a Git pre-commit hook
 zero-trap sanitize untrusted-SKILL.md > clean-SKILL.md
@@ -85,7 +86,7 @@ Drop these portable `SKILL.md` workflow packs into Claude Code, Cursor, Codex, A
 ## 4-Line GitHub Action (Native SARIF 2.1.0) & `pre-commit`
 
 ```yaml
-- uses: LX8/zero-trap@v0.4.3
+- uses: LX8/zero-trap@v0.4.4
   with:
     path: "."
     fail-on: "high"
@@ -112,7 +113,7 @@ Run `zero-trap rules`, `zero-trap rules --json`, or `zero-trap explain <RULE_ID>
 
 ## Reproducible Proof: Built-In Mayo Severe Self-Test
 
-Run `zero-trap self-test` (or click **Run 44-Case Mayo Self-Test** in the [live WASM playground](https://lx8.github.io/zero-trap/)):
+Run `zero-trap self-test` (or click **Run 45-Case Mayo Self-Test** in the [live WASM playground](https://lx8.github.io/zero-trap/)):
 
 - **34 / 34 planted real-world attacks caught** (`S_Mayo = 1.0000`) in ~1 ms — including live ASCII decoding of invisible Unicode Tag payloads and Emoji Variation-Selector smuggling.
 - **11 / 11 clean benign negative controls passed** (`FPR = 0.0000`) — including safe GitHub Actions `env:` indirection, loopback MCP configs, PEM regex detectors, multi-emoji prose, HTML soft-hyphens, KaTeX minified math HTML struts, placeholder `.env.example`, and inline suppression handling.

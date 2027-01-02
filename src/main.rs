@@ -564,7 +564,7 @@ mod tests {
     fn audit_agents_covers_all_major_2027_agent_ecosystems() {
         use std::collections::HashSet;
         use zero_trap::scanner::LOCAL_AGENT_CANDIDATES;
-        assert_eq!(LOCAL_AGENT_CANDIDATES.len(), 37);
+        assert_eq!(LOCAL_AGENT_CANDIDATES.len(), 40);
         let uniq: HashSet<&str> = LOCAL_AGENT_CANDIDATES.iter().copied().collect();
         assert_eq!(uniq.len(), LOCAL_AGENT_CANDIDATES.len(), "duplicate candidate paths");
         for p in LOCAL_AGENT_CANDIDATES {
@@ -576,6 +576,9 @@ mod tests {
         assert!(uniq.contains(".codeium/windsurf/mcp_config.json"));
         assert!(uniq.contains(".config/zed/settings.json"));
         assert!(uniq.contains(".openclaw"));
+        assert!(uniq.contains(".obscura"));
+        assert!(uniq.contains(".config/obscura"));
+        assert!(uniq.contains(".hermes"));
     }
 
     #[test]

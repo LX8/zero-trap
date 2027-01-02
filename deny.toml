@@ -1,0 +1,24 @@
+# Supply-chain policy gate (cargo-deny): zero-trap intentionally uses 0 external crates.
+# Run: cargo deny check --config deny.toml advisories bans licenses sources
+
+[advisories]
+ignore = []
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+
+[licenses]
+allow = [
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+]
+confidence-threshold = 0.8
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

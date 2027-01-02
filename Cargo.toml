@@ -1,6 +1,6 @@
 [package]
 name = "zero-trap"
-version = "0.4.3"
+version = "0.4.4"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Alexei Ferreira <alexei@lx8labs.com>"]
@@ -30,3 +30,10 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[profile.release-dist]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

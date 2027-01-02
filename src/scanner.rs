@@ -198,7 +198,7 @@ pub fn scan_path(target: &Path, opts: ScanOptions) -> Result<ScanReport, String>
 
 /// Local AI coding agent skill, rules, and MCP configuration paths discovered by `zero-trap audit-agents`
 /// across Claude Code/Desktop, Cursor, Codex, Google Antigravity / Gemini CLI, Windsurf, VS Code / Copilot,
-/// Continue, Cline, Zed, OpenCode, and OpenClaw (37 standard home-relative paths, strictly read-only).
+/// Continue, Cline, Zed, OpenCode, OpenClaw, Obscura, and Hermes (40 standard home-relative paths, strictly read-only).
 pub const LOCAL_AGENT_CANDIDATES: &[&str] = &[
     ".claude.json",
     ".claude/skills",
@@ -230,6 +230,9 @@ pub const LOCAL_AGENT_CANDIDATES: &[&str] = &[
     ".copilot",
     ".opencode",
     ".openclaw",
+    ".obscura",
+    ".config/obscura",
+    ".hermes",
     ".config/zed/settings.json",
     ".mcp.json",
     ".config/Code/User/mcp.json",
